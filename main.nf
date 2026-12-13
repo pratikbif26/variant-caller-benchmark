@@ -1,78 +1,18 @@
-process align {
-    input:
-    tuple val(id), path(r1), path(r2)
-    path ref
-    output:
-    tuple val(id), path("${id}.sorted.bam")
-    script:
-    "echo 'align: real command not added yet' >&2; exit 1"
-    stub:
-    "touch ${id}.sorted.bam"
-}
+include { align; mark_duplicates; call_variants; evaluate_happy; summarize } from './modules/processes'
 
-process mark_duplicates {
-    input:
-    tuple val(id), path(bam)
-    output:
-    tuple val(id), path("${id}.md.bam"), path("${id}.md.bam.bai")
-    script:
-    "echo 'mark_duplicates: not added yet' >&2; exit 1"
-    stub:
-    "touch ${id}.md.bam ${id}.md.bam.bai"
-}
-
-process call_variants {
-    input:
-    tuple val(id), path(bam), path(bai)
-    path ref
-    path fai
-    output:
-    tuple val(id), path("${id}.vcf.gz")
-    script:
-    "echo 'call_variants: not added yet' >&2; exit 1"
-    stub:
-    "touch ${id}.vcf.gz"
-}
-
-process evaluate_happy {
-    input:
-    tuple val(id), path(vcf)
-    path truth
-    path bed
-    path ref
-    path fai
-    output:
-    path "${id}.happy.csv"
-    script:
-    "echo 'evaluate_happy: not added yet' >&2; exit 1"
-    stub:
-    "touch ${id}.happy.csv"
-}
-
-process summarize {
-    publishDir params.outdir, mode: 'copy'
-    input:
-    path csvs
-    output:
-    path "summary.csv"
-    script:
-    "echo 'summarize: not added yet' >&2; exit 1"
-    stub:
-    "touch summary.csv"
+def need(p) {
+    return file(p, checkIfExists: true)
 }
 
 workflow {
-    reads = Channel.of([ 'sample',
-        file(params.r1, checkIfExists: true),
-        file(params.r2, checkIfExists: true) ])
-    ref   = file(params.ref,   checkIfExists: true)
-    fai   = file(params.fai,   checkIfExists: true)
-    truth = file(params.truth, checkIfExists: true)
-    bed   = file(params.bed,   checkIfExists: true)
+    reads = Channel.of([ 'HG001', need(params.r1), need(params.r2) ])
+    ref   = need(params.ref)
+    idx   = files("${params.ref}.*")
 
-    align(reads, ref)
+    align(reads, ref, idx)
     mark_duplicates(align.out)
-    call_variants(mark_duplicates.out, ref, fai)
-    evaluate_happy(call_variants.out, truth, bed, ref, fai)
+    call_variants(mark_duplicates.out.bam, ref, idx, need(params.dict))
+    evaluate_happy(call_variants.out, need(params.truth), need("${params.truth}.tbi"),
+                   need(params.bed), need(params.cds), ref, idx)
     summarize(evaluate_happy.out.collect())
 }
