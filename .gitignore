@@ -18,3 +18,4 @@ work/
 !tests/**
 tests/data/
 test_results/
+results_10x/

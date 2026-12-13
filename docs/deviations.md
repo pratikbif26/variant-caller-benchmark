@@ -1,5 +1,7 @@
 # Deviations from the paper (test run)
 - chr20 only, including a chr20-only alignment reference
-- Test reads: GIAB Garvan NIST7035 BAM slice, not ERR1905890
+- Test reads are not the paper's ERR1905890 (40% of read pairs)
 - HG001 confident regions only, not the intersection of all 7 samples
-- Exome capture kit BED not yet applied
+- No exome capture kit BED
+- No base quality score recalibration
+- Results are not comparable with the paper
