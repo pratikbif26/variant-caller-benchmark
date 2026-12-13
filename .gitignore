@@ -1,0 +1,18 @@
+work/
+/data/
+.nextflow/
+.nextflow.log*
+*.fastq.gz
+*.fq.gz
+*.bam
+*.bai
+*.cram
+*.crai
+*.fa
+*.fasta
+*.fai
+*.vcf.gz
+*.tbi
+
+# keep small test files
+!tests/**
