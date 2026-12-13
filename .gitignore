@@ -16,3 +16,5 @@ work/
 
 # keep small test files
 !tests/**
+tests/data/
+test_results/
