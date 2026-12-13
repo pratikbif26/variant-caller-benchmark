@@ -28,11 +28,12 @@ zcat gencode.v19.annotation.gtf.gz \
 # 4. Test reads: chr20 slice of a GIAB exome BAM
 cd "$D/fastq"
 URL=https://ftp-trace.ncbi.nlm.nih.gov/ReferenceSamples/giab/data/NA12878/Garvan_NA12878_HG001_HiSeq_Exome/project.NIST_NIST7035_H7AP8ADXX_TAAGGCGA_1_NA12878.bwa.markDuplicates.bam
-samtools view -b -o slice.bam "$URL" 20
+samtools view -b -o slice.bam "$URL" chr20
 samtools sort -n -o slice.namesorted.bam slice.bam
 samtools fastq -n -1 test_R1.fastq.gz -2 test_R2.fastq.gz \
   -0 /dev/null -s /dev/null slice.namesorted.bam
 
+[ "$(samtools view -c slice.bam)" -gt 0 ] || { echo "ERROR: no reads extracted"; exit 1; }
 # 5. Checksums (file fingerprints)
 cd "$D"
 sha256sum reference/*.gz truth/*.gz truth/*.bed fastq/test_R*.gz > checksums.sha256
