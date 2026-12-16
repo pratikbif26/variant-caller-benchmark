@@ -1,18 +1,3 @@
-process align {
-    input:
-    tuple val(id), path(r1), path(r2)
-    path ref
-    path idx
-    output:
-    tuple val(id), path("${id}.sorted.bam")
-    script:
-    """
-    bwa mem -t ${task.cpus} -R '@RG\\tID:${id}\\tSM:${id}\\tPL:ILLUMINA\\tLB:${id}' ${ref} ${r1} ${r2} \
-      | samtools sort -@ 2 -m 500M -o ${id}.sorted.bam -
-    """
-    stub:
-    "touch ${id}.sorted.bam"
-}
 
 process mark_duplicates {
     publishDir params.outdir, mode: 'copy', pattern: '*.txt'
