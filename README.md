@@ -1,1 +1,83 @@
-# variant-caller-benchmark
+# Variant caller benchmark on GIAB HG001 exome data (chr20)
+
+A reproducible Nextflow pipeline that benchmarks three germline variant callers against
+the GIAB HG001 v4.2.1 truth set, inspired by
+[Barbitoff et al. 2022, BMC Genomics](https://doi.org/10.1186/s12864-022-08365-3).
+
+**This is a partial, scaled-down reproduction, not a full replication.** It covers one
+sample, one aligner, three callers and chromosome 20 only (the paper: 14 datasets, 4 aligners,
+6 callers, 45 pipelines). Absolute numbers are not comparable to the paper's.
+
+## Results
+
+![Caller comparison](figures/caller_comparison_chr20.png)
+
+GIAB HG001 exome reads (4 lanes), BWA-MEM, chr20 coding regions +/- 150 bp inside GIAB v4.2.1
+confident regions (1,894 true SNPs, 194 true indels). Scored with hap.py (vcfeval engine).
+
+| Type | Caller | Recall | Precision | F1 |
+|---|---|---|---|---|
+| SNP | DeepVariant 1.2.0 | 0.876 | 0.972 | **0.922** |
+| SNP | Strelka2 2.9.10 (+ Manta) | 0.845 | 0.971 | 0.904 |
+| SNP | GATK HaplotypeCaller 4.2.3 (hard filters) | 0.703 | 0.965 | 0.813 |
+| SNP | GATK HaplotypeCaller (unfiltered) | 0.877 | 0.964 | 0.918 |
+| Indel | DeepVariant 1.2.0 | 0.670 | 0.904 | **0.770** |
+| Indel | Strelka2 2.9.10 (+ Manta) | 0.603 | 0.826 | 0.697 |
+| Indel | GATK HaplotypeCaller 4.2.3 (hard filters) | 0.670 | 0.706 | 0.688 |
+
+### Findings
+- Ranking DeepVariant > Strelka2 > hard-filtered HaplotypeCaller, the same direction as the paper.
+  One sample and no significance test, so this is supporting evidence only.
+- HaplotypeCaller's low SNP recall came from the recommended hard filters, mainly
+  `SOR > 3`: 509 of 531 SOR-filtered calls at true SNP sites were homozygous-alternate.
+  Unfiltered, its SNP recall equals DeepVariant's (0.877). This agrees with the paper's point
+  that filtering can cost more recall than it gains in precision on exome data.
+- Only 194 true indels: indel differences between Strelka2 and HaplotypeCaller are within noise.
+- Early runs with one lane had low recall because about half of the true SNP sites had
+  under 10x coverage (see `docs/results.md`).
+
+## Pipeline
+FASTQ (per lane) -> BWA-MEM 0.7.17 (separate read group per lane) -> samtools merge ->
+GATK 4.2.3 MarkDuplicates -> callers -> hap.py 0.3.12 -> `summary.csv`
+
+Callers: GATK HaplotypeCaller 4.2.3 with hard filters; DeepVariant 1.2.0 (WES model);
+Strelka2 2.9.10 in exome mode with Manta 1.6.0 candidate indels.
+
+## How to run
+Requires Linux or WSL2, Conda, Docker, about 10 GB RAM.
+
+    conda create -n vcbench -c conda-forge -c bioconda openjdk=17 nextflow=25.10.4 samtools bcftools bedtools bwa=0.7.17 wget matplotlib
+    conda create -n gatk423 -c conda-forge -c bioconda gatk4=4.2.3.0
+    conda create -n strelka -c conda-forge -c bioconda strelka=2.9.10 manta=1.6.0
+    conda activate vcbench
+    bash bin/download_data.sh      # reference, truth set, regions
+    bash bin/prepare_inputs.sh     # 4-lane chr20 FASTQs, lanes.csv, GATK dictionary
+    nextflow run . -profile docker --lanes ~/vc_data/fastq/lanes.csv --outdir results_callers
+    python bin/make_figure.py
+
+Exact environments are in `envs/`. A quick wiring test needs no data download:
+
+    bash tests/make_stub_data.sh && nextflow run . -profile test -stub-run
+
+## Deviations from the paper
+- chr20 only (Ensembl GRCh37 chr20 reference, not the full GRCh37.p13 primary assembly)
+- Reads: chr20 slices of the GIAB Garvan HiSeq exome BAMs (4 lanes, 2 libraries), not ERR1905890 with 40% of pairs
+- Confident regions from HG001 alone, not the intersection across 7 samples
+- No exome capture-kit BED; no BQSR before HaplotypeCaller
+- Not run: Bowtie2, Isaac, Novoalign, Clair3, Octopus, FreeBayes, GATK CNN filters, other samples, WGS
+- Details: `docs/deviations.md`, `docs/methods.md`, `docs/results.md`
+
+## Limitations
+One sample, one chromosome, small variant counts (wide confidence intervals, see figure).
+DeepVariant results varied by one variant between two runs. Results should not be compared
+numerically with the published ones.
+
+## Repository layout
+`main.nf`, `modules/` pipeline | `nextflow.config` settings | `bin/` data and figure scripts |
+`envs/` environments | `docs/` methods, deviations, results | `results/` summary tables |
+`figures/` | `tests/` stub test
+
+## Credits
+Method: Barbitoff Y.A. et al. BMC Genomics 23, 155 (2022). Truth data: Genome in a Bottle
+(Wagner et al., 2022). Pipeline code and documentation were drafted with AI assistance
+(Claude) and then run and checked by the author.
