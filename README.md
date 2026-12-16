@@ -17,11 +17,11 @@ confident regions (1,894 true SNPs, 194 true indels). Scored with hap.py (vcfeva
 
 | Type | Caller | Recall | Precision | F1 |
 |---|---|---|---|---|
-| SNP | DeepVariant 1.2.0 | 0.876 | 0.972 | **0.922** |
+| SNP | DeepVariant 1.2.0 | 0.877 | 0.972 | **0.922** |
 | SNP | Strelka2 2.9.10 (+ Manta) | 0.845 | 0.971 | 0.904 |
 | SNP | GATK HaplotypeCaller 4.2.3 (hard filters) | 0.703 | 0.965 | 0.813 |
 | SNP | GATK HaplotypeCaller (unfiltered) | 0.877 | 0.964 | 0.918 |
-| Indel | DeepVariant 1.2.0 | 0.670 | 0.904 | **0.770** |
+| Indel | DeepVariant 1.2.0 | 0.670 | 0.910 | **0.772** |
 | Indel | Strelka2 2.9.10 (+ Manta) | 0.603 | 0.826 | 0.697 |
 | Indel | GATK HaplotypeCaller 4.2.3 (hard filters) | 0.670 | 0.706 | 0.688 |
 
@@ -69,7 +69,7 @@ Exact environments are in `envs/`. A quick wiring test needs no data download:
 
 ## Limitations
 One sample, one chromosome, small variant counts (wide confidence intervals, see figure).
-DeepVariant results varied by one variant between two runs. Results should not be compared
+DeepVariant results varied by one or two variants between three runs. Results should not be compared
 numerically with the published ones.
 
 ## Repository layout
@@ -81,3 +81,8 @@ numerically with the published ones.
 Method: Barbitoff Y.A. et al. BMC Genomics 23, 155 (2022). Truth data: Genome in a Bottle
 (Wagner et al., 2022). Pipeline code and documentation were drafted with AI assistance
 (Claude) and then run and checked by the author.
+
+## Reproducibility check
+The whole pipeline was rerun from scratch (work directory deleted; 11 min 41 s on a 10-core
+laptop). HaplotypeCaller and Strelka2 results were identical; DeepVariant differed by one or
+two variants. The tables above and the figure come from this clean run.
