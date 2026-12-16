@@ -25,3 +25,17 @@ Not a benchmark result: regions were selected after seeing run 1.
 samtools depth -a -b cds150.chr20.bed HG001.md.bam | awk '$3>=10 {print $1 "\t" $2-1 "\t" $2}' | bedtools merge -i - > cds150.min10x.chr20.bed
 nextflow run . -profile docker -resume --cds <path to that BED> --outdir results_10x
 ```
+
+## Run 3: 4 lanes with per-lane read groups, two callers
+Chr20 coding regions +/- 150 bp, GIAB HG001 v4.2.1. See results_callers/summary.csv.
+
+| Type | Caller | Recall | Precision | F1 |
+|---|---|---|---|---|
+| SNP | DeepVariant 1.2.0 | 0.877 | 0.972 | 0.922 |
+| SNP | HaplotypeCaller 4.2.3 (hard filters) | 0.703 | 0.965 | 0.813 |
+| Indel | DeepVariant 1.2.0 | 0.665 | 0.897 | 0.764 |
+| Indel | HaplotypeCaller 4.2.3 (hard filters) | 0.670 | 0.706 | 0.688 |
+
+- DeepVariant ranks first, as in Barbitoff et al. 2022. One sample, so no significance test.
+- HaplotypeCaller het/hom ratio is about 3.0 (truth 1.65); DeepVariant's is close to truth. Cause under investigation.
+- Only 194 true indels: indel differences are uncertain.
