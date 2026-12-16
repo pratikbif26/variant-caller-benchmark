@@ -24,7 +24,7 @@ process call_variants {
     path idx
     path dict
     output:
-    tuple val(id), path("${id}.hc.vcf.gz"), path("${id}.hc.vcf.gz.tbi")
+    tuple val("${id}_hc"), path("${id}.hc.vcf.gz"), path("${id}.hc.vcf.gz.tbi")
     script:
     """
     gatk() { conda run -n gatk423 gatk --java-options -Xmx4g "\$@"; }
@@ -76,6 +76,7 @@ process evaluate_happy {
     "touch ${id}.summary.csv"
 }
 
+
 process summarize {
     publishDir params.outdir, mode: 'copy'
     input:
@@ -84,8 +85,12 @@ process summarize {
     path "summary.csv"
     script:
     """
-    head -n1 ${csvs} > summary.csv
-    grep -h ',PASS,' ${csvs} >> summary.csv
+    first=\$(ls *.summary.csv | head -n1)
+    head -n1 \$first | sed 's/^/Caller,/' > summary.csv
+    for f in *.summary.csv; do
+      c=\$(basename \$f .summary.csv)
+      grep ',PASS,' \$f | sed "s/^/\$c,/" >> summary.csv
+    done
     """
     stub:
     "touch summary.csv"
