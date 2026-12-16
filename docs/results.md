@@ -39,3 +39,16 @@ Chr20 coding regions +/- 150 bp, GIAB HG001 v4.2.1. See results_callers/summary.
 - DeepVariant ranks first, as in Barbitoff et al. 2022. One sample, so no significance test.
 - HaplotypeCaller het/hom ratio is about 3.0 (truth 1.65); DeepVariant's is close to truth. Cause under investigation.
 - Only 194 true indels: indel differences are uncertain.
+
+## Filtered vs unfiltered HaplotypeCaller (hap.py ALL vs PASS rows)
+| Type | Rows | Recall | Precision | F1 |
+|---|---|---|---|---|
+| SNP | PASS | 0.703 | 0.965 | 0.813 |
+| SNP | ALL | 0.877 | 0.964 | 0.918 |
+| Indel | PASS | 0.670 | 0.706 | 0.688 |
+| Indel | ALL | 0.670 | 0.677 | 0.673 |
+
+- Of 531 SOR-filtered calls at true SNP positions (confident chr20 regions), 509 are 1/1 and 22 are 0/1.
+- SOR>3 removes true homozygous-alternate SNPs, lowering recall and inflating the het/hom ratio.
+- Unfiltered HaplotypeCaller SNP recall (0.877) equals DeepVariant's.
+- Filtered (PASS) HaplotypeCaller is reported as the main result, following the paper's recommended hard filters.
