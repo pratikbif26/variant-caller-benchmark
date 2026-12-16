@@ -1,6 +1,7 @@
 include { align; merge_bams } from './modules/align'
 include { mark_duplicates; call_variants; evaluate_happy; summarize } from './modules/processes'
 include { call_deepvariant } from './modules/deepvariant'
+include { call_strelka } from './modules/strelka'
 
 def need(p) {
     return file(p, checkIfExists: true)
@@ -22,7 +23,8 @@ workflow {
     mark_duplicates(merge_bams.out)
     call_variants(mark_duplicates.out.bam, ref, idx, need(params.dict))
     call_deepvariant(mark_duplicates.out.bam, ref, idx)
-    evaluate_happy(call_variants.out.mix(call_deepvariant.out), need(params.truth),
+    call_strelka(mark_duplicates.out.bam, ref, idx)
+    evaluate_happy(call_variants.out.mix(call_deepvariant.out, call_strelka.out), need(params.truth),
                    need("${params.truth}.tbi"), need(params.bed), need(params.cds), ref, idx)
     summarize(evaluate_happy.out.collect())
 }
