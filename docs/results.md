@@ -67,3 +67,9 @@ Chr20 coding regions +/- 150 bp, GIAB HG001 v4.2.1. See results_callers/summary.
 - One sample, chr20 only, 194 true indels: indel differences between Strelka2 and HaplotypeCaller are within noise.
 - DeepVariant gave 1,660 vs 1,661 true SNPs between two runs (minor run-to-run variation).
 - Figure: figures/caller_comparison_chr20.png (bin/make_figure.py)
+
+## Clean rerun (work/ deleted, 11m41s)
+- HaplotypeCaller and Strelka2: identical to run 4.
+- DeepVariant: SNP TP 1661 (was 1660); indel TP 130, precision 0.910 (was 0.904).
+- DeepVariant varies by 1-2 variants across runs (SNP TP 1661, 1660, 1661; indel TP 129, 130, 130).
+- Final tables and figure use this run.
