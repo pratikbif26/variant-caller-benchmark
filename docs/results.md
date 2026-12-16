@@ -52,3 +52,18 @@ Chr20 coding regions +/- 150 bp, GIAB HG001 v4.2.1. See results_callers/summary.
 - SOR>3 removes true homozygous-alternate SNPs, lowering recall and inflating the het/hom ratio.
 - Unfiltered HaplotypeCaller SNP recall (0.877) equals DeepVariant's.
 - Filtered (PASS) HaplotypeCaller is reported as the main result, following the paper's recommended hard filters.
+
+## Run 4: three callers (4 lanes, per-lane read groups)
+| Type | Caller | Recall | Precision | F1 |
+|---|---|---|---|---|
+| SNP | DeepVariant 1.2.0 | 0.876 | 0.972 | 0.922 |
+| SNP | Strelka2 2.9.10 (+Manta) | 0.845 | 0.971 | 0.904 |
+| SNP | HaplotypeCaller 4.2.3 (hard filters) | 0.703 | 0.965 | 0.813 |
+| Indel | DeepVariant 1.2.0 | 0.670 | 0.904 | 0.770 |
+| Indel | Strelka2 2.9.10 (+Manta) | 0.603 | 0.826 | 0.697 |
+| Indel | HaplotypeCaller 4.2.3 (hard filters) | 0.670 | 0.706 | 0.688 |
+
+- Ranking DeepVariant > Strelka2 > HaplotypeCaller (filtered) matches the direction in Barbitoff et al. 2022.
+- One sample, chr20 only, 194 true indels: indel differences between Strelka2 and HaplotypeCaller are within noise.
+- DeepVariant gave 1,660 vs 1,661 true SNPs between two runs (minor run-to-run variation).
+- Figure: figures/caller_comparison_chr20.png (bin/make_figure.py)
