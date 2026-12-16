@@ -5,3 +5,4 @@
 - No exome capture kit BED
 - No base quality score recalibration
 - Results are not comparable with the paper
+- Day 1: reads from all 4 Garvan lanes (2 libraries) merged under one read group 'HG001'
