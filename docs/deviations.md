@@ -6,3 +6,4 @@
 - No base quality score recalibration
 - Results are not comparable with the paper
 - Day 1: reads from all 4 Garvan lanes (2 libraries) merged under one read group 'HG001'
+- Per-lane read groups (4 lanes, 2 libraries: NIST7035, NIST7086) replace the single merged read group
