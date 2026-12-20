@@ -1,5 +1,7 @@
 # Variant caller benchmark on GIAB HG001 exome data (chr20)
 
+[![CI](https://github.com/pratikbif26/variant-caller-benchmark/actions/workflows/ci.yml/badge.svg)](https://github.com/pratikbif26/variant-caller-benchmark/actions/workflows/ci.yml)
+
 A reproducible Nextflow pipeline that benchmarks three germline variant callers against
 the GIAB HG001 v4.2.1 truth set, inspired by
 [Barbitoff et al. 2022, BMC Genomics](https://doi.org/10.1186/s12864-022-08365-3).

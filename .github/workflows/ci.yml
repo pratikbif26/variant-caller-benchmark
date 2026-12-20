@@ -1,0 +1,23 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  stub-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install Nextflow
+        run: |
+          curl -s https://get.nextflow.io | NXF_VER=25.10.4 bash
+          sudo mv nextflow /usr/local/bin/
+      - name: Make stub data
+        run: bash tests/make_stub_data.sh
+      - name: Stub run
+        run: nextflow run . -profile test -stub-run
