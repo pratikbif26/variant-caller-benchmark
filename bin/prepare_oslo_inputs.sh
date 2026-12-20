@@ -28,6 +28,7 @@ samtools view -H "$URL" | grep -q $'^@SQ\tSN:20\t' || { echo "ERROR: no contig 2
 }
 # Duplicates are kept (the pipeline marks them). Singletons = reads whose mate is not on chr20.
 echo "$S slice: $(du -h $S.chr20.bam | cut -f1), samtools fastq: $(grep -E 'discarded|processed' $S.fastq.log | tr '\n' ' ')"
-echo "sample,lane,library,r1,r2" > $S.lanes.csv
-echo "$S,${S}_L008,${S}_Diag-excap51,$F/${S}_R1.fq.gz,$F/${S}_R2.fq.gz" >> $S.lanes.csv
+T="${VC_DATA:-$HOME/vc_data}/truth"   # made by bin/prepare_oslo_truth.sh
+echo "sample,lane,library,r1,r2,truth,truth_bed,cds_bed" > $S.samplesheet.csv
+echo "$S,${S}_L008,${S}_Diag-excap51,$F/${S}_R1.fq.gz,$F/${S}_R2.fq.gz,$T/$S.truth.chr20.vcf.gz,$T/$S.truth.chr20.bed,$T/cds150.chr20.bed" >> $S.samplesheet.csv
 echo "Done: $F"
