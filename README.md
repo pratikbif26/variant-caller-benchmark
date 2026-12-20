@@ -84,8 +84,9 @@ A quick wiring test needs no data download and no Docker:
 
 ## Limitations
 One sample, one chromosome, small variant counts (wide confidence intervals, see figure).
-DeepVariant results varied by one or two variants between three runs. Results should not be compared
-numerically with the published ones.
+Earlier pipeline runs of DeepVariant differed by one or two variants. Repeated fresh runs of the
+pipeline's DeepVariant command on one BAM were identical; the cause of the earlier differences is
+unresolved (`docs/results.md`). Results should not be compared numerically with the published ones.
 
 ## Repository layout
 `main.nf`, `modules/` pipeline | `nextflow.config` settings | `bin/` data and figure scripts |
@@ -100,4 +101,5 @@ Method: Barbitoff Y.A. et al. BMC Genomics 23, 155 (2022). Truth data: Genome in
 ## Reproducibility check
 The whole pipeline was rerun from scratch (work directory deleted; 11 min 41 s on a 10-core
 laptop). HaplotypeCaller and Strelka2 results were identical; DeepVariant differed by one or
-two variants. The tables above and the figure come from this clean run.
+two variants from earlier runs (cause unresolved; repeated fresh runs on one BAM were identical).
+The tables above and the figure come from this clean run.

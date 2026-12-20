@@ -65,13 +65,13 @@ Chr20 coding regions +/- 150 bp, GIAB HG001 v4.2.1. See results_callers/summary.
 
 - Ranking DeepVariant > Strelka2 > HaplotypeCaller (filtered) matches the direction in Barbitoff et al. 2022.
 - One sample, chr20 only, 194 true indels: indel differences between Strelka2 and HaplotypeCaller are within noise.
-- DeepVariant gave 1,660 vs 1,661 true SNPs between two runs (minor run-to-run variation).
+- DeepVariant SNP TP was 1,661 in the saved run (results/summary_callers.csv); an earlier session recorded 1,660 in another run (not reproduced, no saved output). See "DeepVariant repeat check" below.
 - Figure: figures/caller_comparison_chr20.png (bin/make_figure.py)
 
 ## Clean rerun (work/ deleted, 11m41s)
 - HaplotypeCaller and Strelka2: identical to run 4.
 - DeepVariant: SNP TP 1661 (was 1660); indel TP 130, precision 0.910 (was 0.904).
-- DeepVariant varies by 1-2 variants across runs (SNP TP 1661, 1660, 1661; indel TP 129, 130, 130).
+- Earlier DeepVariant counts (SNP TP 1661, 1660, 1661; indel TP 129, 130, 130) were recorded in an earlier session, not reproduced. Only SNP TP 1661 and indel TP 130 exist in saved output (results/summary_callers.csv, results_callers/summary.csv).
 - Final tables and figure use this run.
 
 ## DeepVariant repeat check (after the per-lane split)
@@ -79,3 +79,4 @@ Chr20 coding regions +/- 150 bp, GIAB HG001 v4.2.1. See results_callers/summary.
 - Earlier run in results/summary_callers.csv: indel TP 130, FN 64, QUERY.TOTAL 182, FP 13; SNP TP 1661, FN 233, QUERY.TOTAL 1906, FP 47.
 - Two more fresh DeepVariant 1.2.0 runs (docker run, same container and settings, new empty directory, not Nextflow) on the identical merged, deduplicated BAM from the rerun: same counts as the pipeline rerun. VCF body md5 (without ## header lines) was 7dd07056cb9c38d180d6b01a3f25859a for the pipeline output and for both repeats.
 - So DeepVariant was deterministic for one BAM here. Why earlier pipeline runs differed by 1-2 variants is unresolved. The tables and figure above were not regenerated.
+- Repeat commands used the same arguments as modules/deepvariant.nf: image google/deepvariant:1.2.0, `--model_type=WES`, `--num_shards=4`, no `--regions`, same reference and merged BAM. Differences: run through `docker run` with `-u` and bind mounts instead of Nextflow, and no CPU or memory limit was set on the container.
