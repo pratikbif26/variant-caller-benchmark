@@ -7,3 +7,5 @@
 - Results are not comparable with the paper
 - Day 1: reads from all 4 Garvan lanes (2 libraries) merged under one read group 'HG001'
 - Per-lane read groups (4 lanes, 2 libraries: NIST7035, NIST7086) replace the single merged read group
+- Alignment split into per-lane bwa_mem, sort_bam, merge_bams, index_bam, each in a pinned container (before: one align step)
+- Clean rerun after the split: HaplotypeCaller and Strelka2 rows identical to results/summary_callers.csv; DeepVariant differs by 1-4 variants (INDEL TP 130->131, QUERY.TOTAL 182->186; SNP TP 1661->1660, FP 47->48). Likely DeepVariant run-to-run nondeterminism; not investigated further. results/ tables not regenerated

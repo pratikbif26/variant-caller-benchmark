@@ -1,6 +1,5 @@
 process call_deepvariant {
     publishDir params.outdir, mode: 'copy'
-    container 'google/deepvariant:1.2.0'
     memory '8 GB'
     input:
     tuple val(id), path(bam), path(bai)

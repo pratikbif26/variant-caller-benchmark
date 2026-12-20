@@ -1,14 +1,26 @@
-process align {
+process bwa_mem {
     input:
     tuple val(lane), val(lib), path(r1), path(r2)
     path ref
     path idx
     output:
-    tuple val("HG001"), path("${lane}.sorted.bam")
+    tuple val("HG001"), val(lane), path("${lane}.sam")
     script:
     """
-    bwa mem -t ${task.cpus} -R '@RG\\tID:${lane}\\tSM:HG001\\tPL:ILLUMINA\\tLB:${lib}' ${ref} ${r1} ${r2} \
-      | samtools sort -@ 2 -m 500M -o ${lane}.sorted.bam -
+    bwa mem -t ${task.cpus} -R '@RG\\tID:${lane}\\tSM:HG001\\tPL:ILLUMINA\\tLB:${lib}' ${ref} ${r1} ${r2} > ${lane}.sam
+    """
+    stub:
+    "touch ${lane}.sam"
+}
+
+process sort_bam {
+    input:
+    tuple val(id), val(lane), path(sam)
+    output:
+    tuple val(id), path("${lane}.sorted.bam")
+    script:
+    """
+    samtools sort -@ 2 -m 500M -o ${lane}.sorted.bam ${sam}
     """
     stub:
     "touch ${lane}.sorted.bam"
@@ -23,4 +35,15 @@ process merge_bams {
     "samtools merge -@ ${task.cpus} ${id}.sorted.bam ${bams}"
     stub:
     "touch ${id}.sorted.bam"
+}
+
+process index_bam {
+    input:
+    tuple val(id), path(bam)
+    output:
+    tuple val(id), path(bam), path("${bam}.bai")
+    script:
+    "samtools index ${bam}"
+    stub:
+    "touch ${bam}.bai"
 }

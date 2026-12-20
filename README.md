@@ -46,18 +46,27 @@ Callers: GATK HaplotypeCaller 4.2.3 with hard filters; DeepVariant 1.2.0 (WES mo
 Strelka2 2.9.10 in exome mode with Manta 1.6.0 candidate indels.
 
 ## How to run
-Requires Linux or WSL2, Conda, Docker, about 10 GB RAM.
+Requires Linux or WSL2, Java 17+, Nextflow (tested with 25.10.4), Docker, about 10 GB RAM. The
+pipeline itself needs no conda environment: every process runs in a pinned container
+(images and digests: `docs/methods.md`).
+
+    nextflow run . -profile docker --lanes ~/vc_data/fastq/lanes.csv --outdir results_callers
+
+The input preparation scripts (`bin/download_data.sh`, `bin/prepare_inputs.sh`) still use
+host tools (samtools, bcftools, bedtools, bwa, wget, GATK for the sequence dictionary):
 
     conda create -n vcbench -c conda-forge -c bioconda openjdk=17 nextflow=25.10.4 samtools bcftools bedtools bwa=0.7.17 wget matplotlib
     conda create -n gatk423 -c conda-forge -c bioconda gatk4=4.2.3.0
-    conda create -n strelka -c conda-forge -c bioconda strelka=2.9.10 manta=1.6.0
     conda activate vcbench
     bash bin/download_data.sh      # reference, truth set, regions
     bash bin/prepare_inputs.sh     # 4-lane chr20 FASTQs, lanes.csv, GATK dictionary
     nextflow run . -profile docker --lanes ~/vc_data/fastq/lanes.csv --outdir results_callers
     python bin/make_figure.py
 
-Exact environments are in `envs/`. A quick wiring test needs no data download:
+Legacy/optional: `envs/` holds the earlier conda environments (including `strelka`) from before
+the pipeline moved to containers. They are not used by `-profile docker`.
+
+A quick wiring test needs no data download and no Docker:
 
     bash tests/make_stub_data.sh && nextflow run . -profile test -stub-run
 

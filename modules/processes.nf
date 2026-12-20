@@ -4,16 +4,15 @@ process mark_duplicates {
     input:
     tuple val(id), path(bam)
     output:
-    tuple val(id), path("${id}.md.bam"), path("${id}.md.bam.bai"), emit: bam
+    tuple val(id), path("${id}.md.bam"), emit: bam
     path "${id}.dup_metrics.txt"
     script:
     """
-    conda run -n gatk423 gatk --java-options -Xmx4g MarkDuplicates \
+    gatk --java-options -Xmx4g MarkDuplicates \
       -I ${bam} -O ${id}.md.bam -M ${id}.dup_metrics.txt
-    samtools index ${id}.md.bam
     """
     stub:
-    "touch ${id}.md.bam ${id}.md.bam.bai ${id}.dup_metrics.txt"
+    "touch ${id}.md.bam ${id}.dup_metrics.txt"
 }
 
 process call_variants {
@@ -27,7 +26,7 @@ process call_variants {
     tuple val("${id}_hc"), path("${id}.hc.vcf.gz"), path("${id}.hc.vcf.gz.tbi")
     script:
     """
-    gatk() { conda run -n gatk423 gatk --java-options -Xmx4g "\$@"; }
+    gatk() { command gatk --java-options -Xmx4g "\$@"; }
 
     gatk HaplotypeCaller -R ${ref} -I ${bam} -O raw.vcf.gz
 
@@ -56,7 +55,6 @@ process call_variants {
 
 process evaluate_happy {
     publishDir params.outdir, mode: 'copy'
-    container 'jmcdani20/hap.py:v0.3.12'
     input:
     tuple val(id), path(vcf), path(tbi)
     path truth

@@ -1,7 +1,7 @@
-include { align; merge_bams } from './modules/align'
+include { bwa_mem; sort_bam; merge_bams; index_bam } from './modules/align'
 include { mark_duplicates; call_variants; evaluate_happy; summarize } from './modules/processes'
 include { call_deepvariant } from './modules/deepvariant'
-include { call_strelka } from './modules/strelka'
+include { call_manta; call_strelka } from './modules/strelka'
 
 def need(p) {
     return file(p, checkIfExists: true)
@@ -18,12 +18,15 @@ workflow {
     ref = need(params.ref)
     idx = files("${params.ref}.*")
 
-    align(reads, ref, idx)
-    merge_bams(align.out.groupTuple())
+    bwa_mem(reads, ref, idx)
+    sort_bam(bwa_mem.out)
+    merge_bams(sort_bam.out.groupTuple())
     mark_duplicates(merge_bams.out)
-    call_variants(mark_duplicates.out.bam, ref, idx, need(params.dict))
-    call_deepvariant(mark_duplicates.out.bam, ref, idx)
-    call_strelka(mark_duplicates.out.bam, ref, idx)
+    index_bam(mark_duplicates.out.bam)
+    call_variants(index_bam.out, ref, idx, need(params.dict))
+    call_deepvariant(index_bam.out, ref, idx)
+    call_manta(index_bam.out, ref, idx)
+    call_strelka(index_bam.out.join(call_manta.out).map { it.flatten() }, ref, idx)
     evaluate_happy(call_variants.out.mix(call_deepvariant.out, call_strelka.out), need(params.truth),
                    need("${params.truth}.tbi"), need(params.bed), need(params.cds), ref, idx)
     summarize(evaluate_happy.out.collect())
