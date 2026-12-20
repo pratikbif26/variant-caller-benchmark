@@ -50,7 +50,11 @@ Requires Linux or WSL2, Java 17+, Nextflow (tested with 25.10.4), Docker, about 
 pipeline itself needs no conda environment: every process runs in a pinned container
 (images and digests: `docs/methods.md`).
 
-    nextflow run . -profile docker --lanes ~/vc_data/fastq/lanes.csv --outdir results_callers
+Data directory: `bin/download_data.sh` and `bin/prepare_inputs.sh` create it. Both write to
+`$HOME/vc_data` (`reference/`, `truth/`, `fastq/`), and the defaults in `nextflow.config` read
+from there. `fastq/lanes.csv` holds absolute FASTQ paths, so regenerate it (or edit it) if the
+directory moves. To use another location, override `--ref`, `--dict`, `--truth`, `--bed`,
+`--cds` and `--lanes` on the command line.
 
 The input preparation scripts (`bin/download_data.sh`, `bin/prepare_inputs.sh`) still use
 host tools (samtools, bcftools, bedtools, bwa, wget, GATK for the sequence dictionary):

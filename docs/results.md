@@ -73,3 +73,9 @@ Chr20 coding regions +/- 150 bp, GIAB HG001 v4.2.1. See results_callers/summary.
 - DeepVariant: SNP TP 1661 (was 1660); indel TP 130, precision 0.910 (was 0.904).
 - DeepVariant varies by 1-2 variants across runs (SNP TP 1661, 1660, 1661; indel TP 129, 130, 130).
 - Final tables and figure use this run.
+
+## DeepVariant repeat check (after the per-lane split)
+- Pipeline rerun with the split processes: indel TP 131, FN 63, QUERY.TOTAL 186, FP 13; SNP TP 1660, FN 234, QUERY.TOTAL 1904, FP 48.
+- Earlier run in results/summary_callers.csv: indel TP 130, FN 64, QUERY.TOTAL 182, FP 13; SNP TP 1661, FN 233, QUERY.TOTAL 1906, FP 47.
+- Two more fresh DeepVariant 1.2.0 runs (docker run, same container and settings, new empty directory, not Nextflow) on the identical merged, deduplicated BAM from the rerun: same counts as the pipeline rerun. VCF body md5 (without ## header lines) was 7dd07056cb9c38d180d6b01a3f25859a for the pipeline output and for both repeats.
+- So DeepVariant was deterministic for one BAM here. Why earlier pipeline runs differed by 1-2 variants is unresolved. The tables and figure above were not regenerated.
