@@ -8,6 +8,7 @@ Strata with fewer than --min-truth truth variants (pooled, per variant type) are
 No confidence intervals: assigning records to strata outside hap.py did not reproduce its counts.
 """
 import argparse, csv, os
+import happy_paths
 CALLERS = {"dv": "DeepVariant", "st": "Strelka2", "hc": "HaplotypeCaller", "hq": "HaplotypeCaller+BQSR"}
 TYPES = ("SNP", "INDEL")
 
@@ -18,9 +19,9 @@ def ratio(a, b):
 
 def pool(happy_dir, min_truth=30):
     acc = {}   # (subset, type, caller) -> [truth total, TP, FN, query TP, FP]
-    for d in sorted(os.listdir(happy_dir)):
+    for d in happy_paths.ids(happy_dir, "extended.csv"):
         caller = d.split("_")[1]
-        with open(f"{happy_dir}/{d}/{d}.extended.csv") as fh:
+        with open(happy_paths.path(happy_dir, d, "extended.csv")) as fh:
             for r in csv.DictReader(fh):
                 if r["Subtype"] != "*" or r["Filter"] != "PASS" or r["Type"] not in TYPES or r["Subset"].startswith("TS_"):
                     continue

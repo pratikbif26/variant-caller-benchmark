@@ -8,6 +8,7 @@ A true-SNP call = a record with truth BD=TP, query BD=TP, BVT=SNP whose FILTER i
 class comes from the query BLT label (het, homalt, hetalt).
 """
 import argparse, collections, csv, gzip, os
+import happy_paths
 
 SAMPLES = ("HG001", "HG002", "HG003", "HG004", "HG005")
 
@@ -45,7 +46,7 @@ def all_vs_pass(d):
     """Per sample and pooled recall/precision/F1 of the Filter=ALL and Filter=PASS rows of <sample>_hc.summary.csv."""
     out, pool = [], {}
     for s in SAMPLES:
-        for r in csv.DictReader(open(f"{d}/{s}_hc.summary.csv")):
+        for r in csv.DictReader(open(happy_paths.path(d, f"{s}_hc", "summary.csv"))):
             if r["Filter"] not in ("ALL", "PASS"):
                 continue
             tp, fn = int(r["TRUTH.TP"]), int(r["TRUTH.FN"])
@@ -68,7 +69,7 @@ def main():
     a = ap.parse_args()
     rows, pooled = [], [collections.Counter() for _ in range(4)]
     for s in SAMPLES:
-        total, bf, only, bg = scan(f"{a.dir}/happy_records/{s}_hc/{s}_hc.vcf.gz")
+        total, bf, only, bg = scan(happy_paths.path(a.dir if os.path.exists(f"{a.dir}/{s}_hc.vcf.gz") else a.dir + "/happy_records", f"{s}_hc", "vcf.gz"))
         for p, c in zip(pooled, (total, bf, only, {})):
             if c: p.update(c)
         pooled_gt = pooled[3]

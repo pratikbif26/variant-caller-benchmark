@@ -55,45 +55,53 @@ Callers: GATK HaplotypeCaller 4.2.3 with hard filters; DeepVariant 1.2.0 (WES mo
 Strelka2 2.9.10 in exome mode with Manta 1.6.0 candidate indels.
 
 ## How to run
-Requires Linux or WSL2, Java 17+, Nextflow (tested with 25.10.4), Docker, about 10 GB RAM. The
-pipeline itself needs no conda environment: every process runs in a pinned container
-(images and digests: `docs/methods.md`).
+Requires Linux or WSL2, Java 17+, Nextflow (tested with 25.10.4), Docker, conda, about 10 GB RAM
+and about 20 GB of disk (downloads are about 1.5 GB). Every pipeline process runs in a pinned
+container (images and digests: `docs/methods.md`); conda is only used by the data scripts.
 
-Data directory: `bin/download_data.sh` and `bin/prepare_inputs.sh` create it. Both write to
-`$HOME/vc_data` (`reference/`, `truth/`, `fastq/`), and the defaults in `nextflow.config` read
-from there for `--ref` and `--dict`. The only sample input is `--samplesheet`, a CSV with the
-columns `sample,lane,library,r1,r2,truth,truth_bed,cds_bed` (one row per lane; the truth VCF,
-its `.tbi`, and the two BEDs are per sample). It holds absolute paths, so regenerate it if the
-directory moves. `bin/prepare_inputs.sh` writes `fastq/samplesheet.csv` for HG001. To use
-another location, override `--ref` and `--dict` on the command line.
+1. Environments (the input scripts need host tools; GATK is used for the sequence dictionary):
 
-The input preparation scripts (`bin/download_data.sh`, `bin/prepare_inputs.sh`) still use
-host tools (samtools, bcftools, bedtools, bwa, wget, GATK for the sequence dictionary):
+       conda create -n vcbench -c conda-forge -c bioconda openjdk=17 nextflow=25.10.4 samtools bcftools bedtools bwa=0.7.17 wget numpy matplotlib
+       conda create -n gatk423 -c conda-forge -c bioconda gatk4=4.2.3.0
+       conda activate vcbench
 
-    conda create -n vcbench -c conda-forge -c bioconda openjdk=17 nextflow=25.10.4 samtools bcftools bedtools bwa=0.7.17 wget matplotlib
-    conda create -n gatk423 -c conda-forge -c bioconda gatk4=4.2.3.0
-    conda activate vcbench
+2. Data directory. All scripts write to `$HOME/vc_data` (`reference/`, `truth/`, `fastq/`,
+   `stratifications/`, `known_sites/`) unless `VC_DATA` is set, and `nextflow.config` reads the same
+   variable, so set it once if you want another location (for example `export VC_DATA=/data/vc_data`):
 
-Steps for the 5 samples (HG001 plus Oslo HG002-HG005), in order. All scripts write to
-`$HOME/vc_data`; set `VC_DATA=/other/dir` to use another location (then also pass `--ref` and
-`--dict` to nextflow):
+       bash bin/download_data.sh                 # reference, HG001 truth set, regions
+       bash bin/prepare_inputs.sh                # HG001 4-lane chr20 FASTQs, GATK dictionary
+       for s in HG002 HG003 HG004 HG005; do bash bin/prepare_oslo_inputs.sh $s; done   # Oslo chr20 slices -> FASTQ
+       bash bin/prepare_oslo_truth.sh            # chr20 truth VCFs and BEDs for HG002-HG005
+       bash bin/prepare_stratifications.sh       # GIAB v3.1 strata (optional)
+       bash bin/prepare_known_sites.sh           # dbSNP and Mills chr20 for BQSR (optional)
+       bash bin/make_samplesheet.sh              # writes $VC_DATA/samplesheet_all.csv
 
-    bash bin/download_data.sh                 # reference, HG001 truth set, regions
-    bash bin/prepare_inputs.sh                # HG001 4-lane chr20 FASTQs, GATK dictionary
-    for s in HG002 HG003 HG004 HG005; do bash bin/prepare_oslo_inputs.sh $s; done   # chr20 slices -> FASTQ
-    bash bin/prepare_oslo_truth.sh            # chr20 truth VCFs and BEDs for HG002-HG005
-    bash bin/make_samplesheet.sh              # writes $HOME/vc_data/samplesheet_all.csv
-    nextflow run . -profile docker --samplesheet ~/vc_data/samplesheet_all.csv --outdir results_multi
-    python bin/make_figure.py                 # HG001 figure from results/summary_callers.csv
+3. Run the pipeline (`--bqsr` adds HaplotypeCaller on recalibrated reads, `--stratification` adds
+   hap.py stratified output; both are optional). Use a new `--outdir` for each run:
 
-For HG001 alone, use `fastq/samplesheet.csv` written by `bin/prepare_inputs.sh`.
+       nextflow run . -profile docker --samplesheet ${VC_DATA:-$HOME/vc_data}/samplesheet_all.csv \
+         --bqsr --stratification ${VC_DATA:-$HOME/vc_data}/stratifications/chr20/stratification.tsv --outdir results_run
 
-Legacy/optional: `envs/` holds the earlier conda environments (including `strelka`) from before
-the pipeline moved to containers. They are not used by `-profile docker`.
+   The samplesheet columns are `sample,lane,library,r1,r2,truth,truth_bed,cds_bed` (one row per
+   lane, absolute paths). `summary.csv` in the output folder has one PASS row per sample, caller
+   and variant type. A 5-sample run took about 1 h 48 min on a 12-core machine, plus BQSR.
+
+4. Confidence intervals, strata and the HaplotypeCaller filter analysis (read the hap.py files in the run folder):
+
+       python bin/bootstrap_ci.py --happy-dir results_run --out results_run
+       python bin/stratified_table.py --happy-dir results_run --out results_run
+       python bin/filter_analysis.py --dir results_run
+       python bin/make_figure.py --dir results_run
+
+The pipeline input is only `--samplesheet`; `--ref` and `--dict` default to
+`$VC_DATA/reference/chr20.{fa,dict}`. `envs/` holds older conda lock files that `-profile docker`
+does not use.
 
 A quick wiring test needs no data download and no Docker:
 
     bash tests/make_stub_data.sh && nextflow run . -profile test -stub-run
+    python tests/test_bootstrap_ci.py && python tests/test_stratified_table.py
 
 ## Deviations from the paper
 - chr20 only (Ensembl GRCh37 chr20 reference, not the full GRCh37.p13 primary assembly)

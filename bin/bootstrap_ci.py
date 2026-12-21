@@ -13,6 +13,7 @@ sample resampled independently. Intervals are the 2.5th and 97.5th percentiles.
 """
 import argparse, csv, gzip, os
 import numpy as np
+import happy_paths
 
 CALLERS = {"dv": "DeepVariant", "st": "Strelka2", "hc": "HaplotypeCaller", "hq": "HaplotypeCaller+BQSR"}
 TYPES = ("SNP", "INDEL")
@@ -116,16 +117,16 @@ def write_csv(path, rows):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--happy-dir", default="results_multi/happy_records")
+    ap.add_argument("--happy-dir", default="results_multi/happy_records", help="pipeline --outdir or a folder of <id>/<id>.vcf.gz")
     ap.add_argument("--out", default="results_multi")
     ap.add_argument("--block", type=int, default=1_000_000)
     ap.add_argument("--resamples", type=int, default=10000)
     ap.add_argument("--seed", type=int, default=20240901)
     a = ap.parse_args()
     data = {}
-    for d in sorted(os.listdir(a.happy_dir)):
+    for d in happy_paths.ids(a.happy_dir, "vcf.gz"):
         s, c = d.split("_")
-        data.setdefault(s, {})[c] = parse_happy(f"{a.happy_dir}/{d}/{d}.vcf.gz", a.block)
+        data.setdefault(s, {})[c] = parse_happy(happy_paths.path(a.happy_dir, d, "vcf.gz"), a.block)
     ci_rows, diff_rows = bootstrap(data, a.resamples, a.seed)
     write_csv(f"{a.out}/bootstrap_ci.csv", ci_rows)
     write_csv(f"{a.out}/bootstrap_f1_diff.csv", diff_rows)
