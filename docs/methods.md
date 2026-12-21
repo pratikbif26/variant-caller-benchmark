@@ -43,13 +43,13 @@ nextflow run . -profile docker --samplesheet <samplesheet.csv> --outdir <dir>
 ## Bootstrap confidence intervals (step 4)
 - `bin/bootstrap_ci.py` reads the per-record hap.py VCFs (`results_multi/happy_records/<sample>_<caller>/`, labels BD and BVT) and writes `results_multi/bootstrap_ci.csv` and `results_multi/bootstrap_f1_diff.csv` (gitignored). The per-record files come from rerunning hap.py (same container and settings) on the saved caller VCFs; their TP, FN, FP counts, recall, precision and F1 equal the per-sample table in all 30 caller-by-type rows.
 - Counts per block: truth TP and FN, query TP and FP, by variant type (SNP, INDEL), PASS calls only. A call with another FILTER value is treated as absent. Recall = TP/(TP+FN) and precision = TP/(TP+FP) as in hap.py; F1 = 2PR/(P+R).
-- Resampling: chr20 is cut into 64 blocks of 1 Mb (by record position) and blocks are drawn with replacement, 10,000 resamples, fixed seed 20240901. Blocks, not single variants, because neighbouring variants are correlated. 1 Mb is much longer than the typical spacing between neighbouring variants and still leaves 64 blocks. Other block sizes were not tested. Many blocks hold no exome targets and are resampled like any other block.
+- Resampling: chr20 is cut into 64 blocks of 1 Mb (by record position) and blocks are drawn with replacement, 10,000 resamples, fixed seed 20240901. Blocks, not single variants, because neighbouring variants are correlated. 1 Mb is much longer than the typical spacing between neighbouring variants and still leaves 64 blocks. Other block sizes were not tested. Blocks without any variants are resampled like any other block.
 - Intervals are the 2.5th and 97.5th percentiles of the resampled values. In a sample, all callers and both variant types use the same resampled blocks, so differences between callers are paired. F1 differences (DeepVariant - Strelka2, DeepVariant - HaplotypeCaller, Strelka2 - HaplotypeCaller) are reported with an interval and whether it includes 0. This is not a significance test.
 - Pooled: TP, FN and FP summed over the 5 samples, with blocks resampled independently within each sample.
 - Test: `tests/test_bootstrap_ci.py` (synthetic input with known answers; run in CI).
 
 ### Limits
-- One chromosome (chr20), so few variants: 194 truth indels in HG001, about 200 to 230 in the other samples.
+- One chromosome (chr20), so few variants: truth indels per sample (TRUTH.TOTAL): 194 in HG001, 229 in HG002, 214 in HG003, 215 in HG004, 192 in HG005.
 - The four Oslo samples come from one lab and probably one capture kit (the kit is not confirmed).
 - Only 5 samples.
 - HG002, HG003 and HG004 are a family trio, so they are not independent. The pooled interval therefore understates the real uncertainty.
