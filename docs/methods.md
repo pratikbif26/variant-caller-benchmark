@@ -39,3 +39,18 @@ nextflow run . -profile docker --samplesheet <samplesheet.csv> --outdir <dir>
 - Contig naming: the BAMs, chr20.fa and the truth sets all use "20"; no renaming was done.
 - Truth: GIAB v4.2.1 GRCh37 per sample; VCF sliced to chr20 remotely through its .tbi (bin/prepare_oslo_truth.sh). Regions: CDS +/- 150 bp (same BED for all samples) inside the confident-region BED.
 - `summary.csv` has a leading Sample column; Caller values are unchanged.
+
+## Bootstrap confidence intervals (step 4)
+- `bin/bootstrap_ci.py` reads the per-record hap.py VCFs (`results_multi/happy_records/<sample>_<caller>/`, labels BD and BVT) and writes `results_multi/bootstrap_ci.csv` and `results_multi/bootstrap_f1_diff.csv` (gitignored). The per-record files come from rerunning hap.py (same container and settings) on the saved caller VCFs; their TP, FN, FP counts, recall, precision and F1 equal the per-sample table in all 30 caller-by-type rows.
+- Counts per block: truth TP and FN, query TP and FP, by variant type (SNP, INDEL), PASS calls only. A call with another FILTER value is treated as absent. Recall = TP/(TP+FN) and precision = TP/(TP+FP) as in hap.py; F1 = 2PR/(P+R).
+- Resampling: chr20 is cut into 64 blocks of 1 Mb (by record position) and blocks are drawn with replacement, 10,000 resamples, fixed seed 20240901. Blocks, not single variants, because neighbouring variants are correlated. 1 Mb is much longer than the typical spacing between neighbouring variants and still leaves 64 blocks. Other block sizes were not tested. Many blocks hold no exome targets and are resampled like any other block.
+- Intervals are the 2.5th and 97.5th percentiles of the resampled values. In a sample, all callers and both variant types use the same resampled blocks, so differences between callers are paired. F1 differences (DeepVariant - Strelka2, DeepVariant - HaplotypeCaller, Strelka2 - HaplotypeCaller) are reported with an interval and whether it includes 0. This is not a significance test.
+- Pooled: TP, FN and FP summed over the 5 samples, with blocks resampled independently within each sample.
+- Test: `tests/test_bootstrap_ci.py` (synthetic input with known answers; run in CI).
+
+### Limits
+- One chromosome (chr20), so few variants: 194 truth indels in HG001, about 200 to 230 in the other samples.
+- The four Oslo samples come from one lab and probably one capture kit (the kit is not confirmed).
+- Only 5 samples.
+- HG002, HG003 and HG004 are a family trio, so they are not independent. The pooled interval therefore understates the real uncertainty.
+- The intervals describe sampling variation across chr20 blocks only. They do not cover differences between runs (DeepVariant on HG001 gave different counts across pipeline runs, see `docs/results.md`).

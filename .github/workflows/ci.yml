@@ -21,3 +21,7 @@ jobs:
         run: bash tests/make_stub_data.sh
       - name: Stub run
         run: nextflow run . -profile test -stub-run
+      - name: Bootstrap CI test
+        run: |
+          pip install numpy
+          python tests/test_bootstrap_ci.py

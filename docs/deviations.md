@@ -12,3 +12,4 @@
 - Step 3 samples HG002-HG004: no plain benchmark.bed exists in the GRCh37 v4.2.1 directories, so `_benchmark_noinconsistent.bed` is used. It also excludes regions with Mendelian inconsistencies, so its scope differs from HG001 and HG005 (benchmark.bed)
 - Step 3 reads (HG002-HG005): GIAB Oslo exome, one lane per sample, capture kit "KIT-Av5" in the file name, not confirmed; reads whose mate is outside chr20 are dropped
 - Pipeline input is now only `--samplesheet`; the `--r1`, `--r2` and `--lanes` options were removed
+- Step 4: confidence intervals come from a 1 Mb block bootstrap on chr20 over per-record hap.py output (not a method from the paper). The tables in `results/`, the README and the figure were not regenerated.
