@@ -11,3 +11,7 @@ touch "$d"/{sample_R1.fastq.gz,sample_R2.fastq.gz,ref.fa,ref.fa.fai,ref.dict,tru
     echo "$s,$l,$b,$d/sample_R1.fastq.gz,$d/sample_R2.fastq.gz,$d/truth.vcf.gz,$d/truth.bed,$d/cds.bed"
   done
 } > "$d/samplesheet.csv"
+# tiny stratification (empty files): checks that the optional --stratification input is staged
+mkdir -p "$d/strat"
+touch "$d/strat/a.bed"
+printf 'StratA\ta.bed\n' > "$d/strat/stratification.tsv"

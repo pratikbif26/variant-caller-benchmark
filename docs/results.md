@@ -105,3 +105,36 @@ One pipeline run, 1h 48m 51s, 67 processes succeeded. PASS rows, TP / FN / QUERY
 - HG001 HaplotypeCaller and Strelka2 rows are identical to results/summary_callers.csv.
 - HG001 DeepVariant differs from both earlier pipeline runs (SNP TP 1658 here, 1661 and 1660 before; indel TP 130, 131, 130 for the three runs). The earlier repeat check (identical output on one fixed BAM) does not explain this; the merged BAM of this run was not kept for comparison, so the cause is unresolved.
 - Slices (HG002-HG005): chr20 BAM 234, 201, 228, 201 MB; kept pairs 1,811,051 / 1,534,607 / 1,736,689 / 1,458,719 and dropped singletons 7,019 / 5,630 / 7,359 / 4,739 (pairs derived as (reads processed - singletons) / 2).
+
+## Stratified results (step 5, pooled over the 5 samples)
+GIAB v3.1 strata (`docs/methods.md`), counts from hap.py, PASS calls, inside the CDS +/-150 bp regions. Cells show TP / FN / FP (F1). Strata overlap, so rows do not add up. TooFew = fewer than 30 truth variants: not interpreted. No confidence intervals for strata (see methods). Full table: `results_multi/stratified_pooled.csv` (gitignored).
+
+| Stratum | Type | Truth variants | DeepVariant | Strelka2 | HaplotypeCaller |
+|---|---|---|---|---|---|
+| All (CDS +/-150) | SNP | 9892 | 9508 / 384 / 79 (0.976) | 9321 / 571 / 106 (0.965) | 8322 / 1570 / 86 (0.910) |
+| All (CDS +/-150) | INDEL | 1044 | 868 / 176 / 44 (0.888) | 818 / 226 / 75 (0.845) | 866 / 178 / 147 (0.843) |
+| AllDifficult | SNP | 2657 | 2530 / 127 / 27 (0.970) | 2460 / 197 / 52 (0.952) | 2293 / 364 / 28 (0.921) |
+| AllDifficult | INDEL | 650/651 | 502 / 148 / 40 (0.843) | 470 / 181 / 74 (0.788) | 503 / 147 / 140 (0.781) |
+| AllHomopolymers | SNP | 206 | 188 / 18 / 2 (0.949) | 175 / 31 / 5 (0.907) | 157 / 49 / 6 (0.851) |
+| AllHomopolymers | INDEL | 353 | 263 / 90 / 30 (0.816) | 259 / 94 / 59 (0.775) | 257 / 96 / 118 (0.710) |
+| GCextreme | SNP | 2291 | 2191 / 100 / 19 (0.974) | 2136 / 155 / 40 (0.956) | 2005 / 286 / 20 (0.929) |
+| GCextreme | INDEL | 236 | 200 / 36 / 5 (0.907) | 180 / 56 / 3 (0.859) | 205 / 31 / 8 (0.914) |
+| HomopolymerGT11 (TooFew) | SNP | 21 | 18 / 3 / 2 (0.878) | 15 / 6 / 3 (0.769) | 19 / 2 / 2 (0.905) |
+| HomopolymerGT11 | INDEL | 196 | 124 / 72 / 26 (0.721) | 125 / 71 / 53 (0.675) | 122 / 74 / 104 (0.588) |
+| LowMappability (TooFew) | SNP | 27 | 26 / 1 / 1 (0.963) | 25 / 2 / 1 (0.943) | 25 / 2 / 0 (0.962) |
+| LowMappability (TooFew) | INDEL | 0 | n/a | n/a | n/a |
+| NotInAllDifficult | SNP | 7235 | 6978 / 257 / 52 (0.978) | 6861 / 374 / 54 (0.970) | 6029 / 1206 / 58 (0.905) |
+| NotInAllDifficult | INDEL | 373/374 | 351 / 22 / 4 (0.964) | 333 / 41 / 2 (0.939) | 352 / 21 / 4 (0.966) |
+| SegDups | SNP | 117 | 108 / 9 / 2 (0.952) | 105 / 12 / 4 (0.929) | 97 / 20 / 1 (0.902) |
+| SegDups (TooFew) | INDEL | 3 | 3 / 0 / 0 (1.000) | 2 / 1 / 2 (0.571) | 3 / 0 / 0 (1.000) |
+| TandemRepeats | SNP | 164 | 156 / 8 / 7 (0.954) | 145 / 19 / 7 (0.918) | 124 / 40 / 3 (0.852) |
+| TandemRepeats | INDEL | 162/163 | 118 / 44 / 9 (0.819) | 104 / 59 / 14 (0.743) | 123 / 39 / 20 (0.811) |
+
+What the numbers show (strata with 30 or more truth variants only):
+- SNP: DeepVariant has the highest F1 in every such stratum (for example NotInAllDifficult 0.978, Strelka2 0.970, HaplotypeCaller 0.905). HaplotypeCaller has the most SNP FN in every such stratum (for example 1,570 of 9,892 truth SNPs overall, 364 of 2,657 in AllDifficult, 1,206 of 7,235 in NotInAllDifficult).
+- INDEL, overall: HaplotypeCaller has 147 FP, against 44 (DeepVariant) and 75 (Strelka2). 140 of its 147 are in AllDifficult (DeepVariant 40 of 44, Strelka2 74 of 75). In NotInAllDifficult its INDEL FP are 4, with F1 0.966 against DeepVariant 0.964 and Strelka2 0.939; its F1 there is not the lowest, the opposite of the overall row.
+- INDEL in HomopolymerGT11 (196 truth variants): F1 0.721, 0.675 and 0.588 for DeepVariant, Strelka2, HaplotypeCaller; HaplotypeCaller has 104 FP there. In AllHomopolymers (353): 0.816, 0.775, 0.710.
+- INDEL in TandemRepeats (163 truth indels): HaplotypeCaller F1 0.811 and DeepVariant 0.819, Strelka2 0.743. In GCextreme (236): HaplotypeCaller 0.914, DeepVariant 0.907, Strelka2 0.859.
+- Truth INDEL counts differ by 1 between callers in three strata (AllDifficult 650/651, NotInAllDifficult 374/373, TandemRepeats 163/162); this comes from hap.py's per-caller output and I did not investigate it.
+- TooFew (not interpreted): HomopolymerGT11 SNP (21), LowMappability SNP (27), LowMappability INDEL (0), SegDups INDEL (3).
+- No difference is called significant; no cause is given for any pattern, because none was tested.

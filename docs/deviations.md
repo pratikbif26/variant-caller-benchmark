@@ -13,3 +13,4 @@
 - Step 3 reads (HG002-HG005): GIAB Oslo exome, one lane per sample, capture kit "KIT-Av5" in the file name, not confirmed; reads whose mate is outside chr20 are dropped
 - Pipeline input is now only `--samplesheet`; the `--r1`, `--r2` and `--lanes` options were removed
 - Step 4: confidence intervals come from a 1 Mb block bootstrap on chr20 over per-record hap.py output (not a method from the paper). The tables in `results/`, the README and the figure were not regenerated.
+- Step 5: strata are GIAB v3.1 GRCh37 files cut to chr20, scored only inside the CDS +/-150 bp regions and the confident BED, so each stratum holds only the exome part of chr20; no confidence intervals for strata (own assignment did not reproduce hap.py's counts); GC low and high are one combined stratum

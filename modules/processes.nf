@@ -54,20 +54,26 @@ process call_variants {
 }
 
 process evaluate_happy {
-    publishDir params.outdir, mode: 'copy'
+    // with --stratification the extended table and the per-record VCF are published too
+    publishDir params.outdir, mode: 'copy', pattern: params.stratification ? '*.{summary.csv,extended.csv,vcf.gz,vcf.gz.tbi}' : '*.summary.csv'
     input:
     tuple val(id), path(vcf), path(tbi), path(truth), path(truth_tbi), path(bed), path(cds)
     path ref
     path idx
+    path strat_dir
+    val strat_tsv
     output:
-    path "${id}.summary.csv"
+    path "${id}.summary.csv", emit: summary
+    path "${id}.extended.csv"
+    path "${id}.vcf.gz*"
     script:
+    def strat = strat_tsv ? "--stratification ${strat_dir}/${strat_tsv}" : ''
     """
     /opt/hap.py/bin/hap.py ${truth} ${vcf} -f ${bed} -T ${cds} -r ${ref} \
-      -o ${id} --engine=vcfeval --threads ${task.cpus}
+      -o ${id} --engine=vcfeval --threads ${task.cpus} ${strat}
     """
     stub:
-    "touch ${id}.summary.csv"
+    "touch ${id}.summary.csv ${id}.extended.csv ${id}.vcf.gz ${id}.vcf.gz.tbi"
 }
 
 

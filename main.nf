@@ -29,6 +29,9 @@ workflow {
         .map { id, vcf, tbi -> tuple(id.replaceFirst(/_(hc|dv|st)$/, ''), id, vcf, tbi) }
         .combine(truths, by: 0)
         .map { sample, id, vcf, tbi, truth, truth_tbi, bed, cds -> tuple(id, vcf, tbi, truth, truth_tbi, bed, cds) }
-    evaluate_happy(calls, ref, idx)
-    summarize(evaluate_happy.out.collect())
+    // optional: --stratification <dir>/stratification.tsv (name<TAB>bed per line, beds in the same dir)
+    strat_dir = params.stratification ? file(params.stratification, checkIfExists: true).parent : file("${projectDir}/assets/NO_STRATIFICATION")
+    strat_tsv = params.stratification ? file(params.stratification).name : ''
+    evaluate_happy(calls, ref, idx, strat_dir, strat_tsv)
+    summarize(evaluate_happy.out.summary.collect())
 }

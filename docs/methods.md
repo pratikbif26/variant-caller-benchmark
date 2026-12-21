@@ -54,3 +54,37 @@ nextflow run . -profile docker --samplesheet <samplesheet.csv> --outdir <dir>
 - Only 5 samples.
 - HG002, HG003 and HG004 are a family trio, so they are not independent. The pooled interval therefore understates the real uncertainty.
 - The intervals describe sampling variation across chr20 blocks only. They do not cover differences between runs (DeepVariant on HG001 gave different counts across pipeline runs, see `docs/results.md`).
+
+## Stratifications (step 5)
+- Release: GIAB genome stratifications v3.1, GRCh37, https://ftp-trace.ncbi.nlm.nih.gov/ReferenceSamples/giab/release/genome-stratifications/v3.1/GRCh37/ (index: `v3.1-GRCh37-all-stratifications.tsv`; contig names are "20", no renaming). v3.1 was chosen because the release also lists a v4.2.1 stratification set; the truth set used here is v4.2.1. Other v3.x releases were not compared.
+- Only the 8 files below were downloaded, one by one (126,070,380 bytes in total). Each md5 equals the one in the release file `v3.1-genome-stratifications-GRCh37-md5s.txt`. They are kept in `vc_data/stratifications/` (gitignored).
+
+| Stratum name here | File (under the release URL) | Bytes | sha256 |
+|---|---|---|---|
+| AllDifficult | Union/GRCh37_alldifficultregions.bed.gz | 35,298,605 | 82f5cef9a9861d963a22858d86863b9b1457a883a9d8dc5f1d1b829dbe900b84 |
+| AllHomopolymers | LowComplexity/GRCh37_AllHomopolymers_gt6bp_imperfectgt10bp_slop5.bed.gz | 24,910,609 | 93cdbb7aa6a0568ac572241af717de5fd76ff614ca852d0d032d4f3051eea7b0 |
+| GCextreme | GCcontent/GRCh37_gclt25orgt65_slop50.bed.gz | 4,687,984 | fa966a68691effa8cb26b4c1dc1b337228857227473de35ebb5f9361e1dc2d4e |
+| HomopolymerGT11 | LowComplexity/GRCh37_SimpleRepeat_homopolymer_gt11_slop5.bed.gz | 4,643,276 | e254286b55d3be5ec7c3848d1ac168d08fb8c66133fe9ab28b16efd1b46f4b99 |
+| LowMappability | mappability/GRCh37_lowmappabilityall.bed.gz | 10,471,437 | 6e6d89ec80a55e941bb71b0538da45ba442e108a36e5dcda8fb2a07f830dcac9 |
+| NotInAllDifficult | Union/GRCh37_notinalldifficultregions.bed.gz | 36,601,829 | 82909be615a3ba659ac44663dfa2628a99781261a456b8a24a36dfe9e7e95f48 |
+| SegDups | SegmentalDuplications/GRCh37_segdups.bed.gz | 65,019 | 62ed0221514aa611aabd1dab0fdf811dfd4ffb9df2b606b3da38c4f21318cfd7 |
+| TandemRepeats | LowComplexity/GRCh37_allTandemRepeats.bed.gz | 9,391,621 | 31951066307f070d46a15d9669512febd17d24c8759a8886e1e98aff8c9eca6b |
+
+- GCextreme is the release's single file for GC below 25% or above 65% (low and high together); no separate low and high strata were used. "AllHomopolymers" is the release's all-homopolymers set (longer than 6 bp, imperfect longer than 10 bp, 5 bp slop); "HomopolymerGT11" is its homopolymer longer than 11 bp set.
+- For hap.py, each file was cut to contig 20 without its `#` header line (`awk '$1=="20" && !/^#/' | cut -f1-3`) and listed in `vc_data/stratifications/chr20/stratification.tsv`. sha256 of the derived files:
+
+  - `GRCh37_AllHomopolymers_gt6bp_imperfectgt10bp_slop5.chr20.bed` e54c3d0dfe1f688845b4ad893766f70a17d53d3000dd668e825a257390a30df0
+  - `GRCh37_SimpleRepeat_homopolymer_gt11_slop5.chr20.bed` 87293817983a47db4affdc34b4cb89423108cb4483288e3ccb76d58c1dae50d0
+  - `GRCh37_allTandemRepeats.chr20.bed` 117603dfab89c98b41c19ca71ff406d39855571e0908986a64346b4a82362aa1
+  - `GRCh37_alldifficultregions.chr20.bed` b16d6a40cef24ea005562dd9735aafeaccc7df132eeb6f7b2d479639044f2558
+  - `GRCh37_gclt25orgt65_slop50.chr20.bed` 55baa696a8db65f38ceacbf38257e98e4c123e5426f99f8e93a7cacc90ff226a
+  - `GRCh37_lowmappabilityall.chr20.bed` c70620b2db076127dcf8902a39b61cec0ca770553d771875d6ac840a1781c666
+  - `GRCh37_notinalldifficultregions.chr20.bed` b2fd14c4418c94fe73560823c065a4c91f990657d57f06413feb24eeee138323
+  - `GRCh37_segdups.chr20.bed` e69a25a3a708b452dac0af34fc322d390f57214150129cc2f7c3efb1eed6d716
+  - `stratification.tsv` a18ce204aaed765a898298a8ff41c68f7d833a4a6caaa1f35acacb53f3e94d14
+
+- hap.py: same container (digest-pinned), truth, confident BED, CDS regions and reference as before, plus `--stratification`. The pipeline takes it as the optional `--stratification <dir>/stratification.tsv`; without it nothing changes, and with it the extended table and the per-record VCF are also published. The non-stub path of this option was not run through Nextflow; the 15 evaluations were run with the same `hap.py` command in the same container directly (outputs in `results_multi/happy_strat/`).
+- Check: the unstratified totals (Subset `*`) and the summary.csv of these runs equal the per-sample table exactly (60 rows, 0 differences in TRUTH.TOTAL, TP, FN, QUERY.TOTAL, FP).
+- Pooled table: `bin/stratified_table.py` (PASS rows, Subtype `*`, counts summed over the 5 samples) writes `results_multi/stratified_pooled.csv`. Strata with fewer than 30 truth variants (pooled, per variant type) are marked TooFew.
+- No confidence intervals for strata: I assigned each per-record variant to strata outside hap.py (reference span overlapping the stratum BED) and compared with hap.py's own stratified counts for all 15 sample and caller pairs, 8 strata and both types (240 cells). 223 cells were identical and 17 differed (the 8 mismatches I inspected were all INDEL; I did not tabulate the rest by type). Other rules (start position only, left anchor base skipped, fully contained) matched fewer or the same number of cells. Because the counts do not reproduce hap.py's, only hap.py's counts are reported. The assignment code was not kept.
+- Test: `tests/test_stratified_table.py` (known-answer pooling, TooFew flag), and a stub run with a tiny stratification TSV; both run in CI.

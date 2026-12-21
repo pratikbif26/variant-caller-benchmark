@@ -25,3 +25,7 @@ jobs:
         run: |
           pip install numpy
           python tests/test_bootstrap_ci.py
+      - name: Stratified table test
+        run: python tests/test_stratified_table.py
+      - name: Stub run with stratification
+        run: nextflow run . -profile test -stub-run --stratification tests/data/strat/stratification.tsv
