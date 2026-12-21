@@ -64,10 +64,20 @@ host tools (samtools, bcftools, bedtools, bwa, wget, GATK for the sequence dicti
     conda create -n vcbench -c conda-forge -c bioconda openjdk=17 nextflow=25.10.4 samtools bcftools bedtools bwa=0.7.17 wget matplotlib
     conda create -n gatk423 -c conda-forge -c bioconda gatk4=4.2.3.0
     conda activate vcbench
-    bash bin/download_data.sh      # reference, truth set, regions
-    bash bin/prepare_inputs.sh     # 4-lane chr20 FASTQs, samplesheet.csv, GATK dictionary
-    nextflow run . -profile docker --samplesheet ~/vc_data/fastq/samplesheet.csv --outdir results_callers
-    python bin/make_figure.py
+
+Steps for the 5 samples (HG001 plus Oslo HG002-HG005), in order. All scripts write to
+`$HOME/vc_data`; set `VC_DATA=/other/dir` to use another location (then also pass `--ref` and
+`--dict` to nextflow):
+
+    bash bin/download_data.sh                 # reference, HG001 truth set, regions
+    bash bin/prepare_inputs.sh                # HG001 4-lane chr20 FASTQs, GATK dictionary
+    for s in HG002 HG003 HG004 HG005; do bash bin/prepare_oslo_inputs.sh $s; done   # chr20 slices -> FASTQ
+    bash bin/prepare_oslo_truth.sh            # chr20 truth VCFs and BEDs for HG002-HG005
+    bash bin/make_samplesheet.sh              # writes $HOME/vc_data/samplesheet_all.csv
+    nextflow run . -profile docker --samplesheet ~/vc_data/samplesheet_all.csv --outdir results_multi
+    python bin/make_figure.py                 # HG001 figure from results/summary_callers.csv
+
+For HG001 alone, use `fastq/samplesheet.csv` written by `bin/prepare_inputs.sh`.
 
 Legacy/optional: `envs/` holds the earlier conda environments (including `strelka`) from before
 the pipeline moved to containers. They are not used by `-profile docker`.
