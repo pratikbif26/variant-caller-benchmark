@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail                 # stop at the first error
-D="$HOME/vc_data"
+D="${VC_DATA:-$HOME/vc_data}"
 mkdir -p "$D"/{reference,truth,fastq}
 
 # 1. Reference: GRCh37 chromosome 20

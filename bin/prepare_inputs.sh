@@ -2,7 +2,7 @@
 # Prepares GATK dictionary and the 4-lane chr20 FASTQs + samplesheet.csv (HG001).
 # Run after bin/download_data.sh, inside the vcbench conda environment.
 set -euo pipefail
-D="$HOME/vc_data"; F="$D/fastq"
+D="${VC_DATA:-$HOME/vc_data}"; F="$D/fastq"
 B=https://ftp-trace.ncbi.nlm.nih.gov/ReferenceSamples/giab/data/NA12878/Garvan_NA12878_HG001_HiSeq_Exome
 
 [ -f "$D/reference/chr20.dict" ] || conda run -n gatk423 gatk CreateSequenceDictionary -R "$D/reference/chr20.fa"
