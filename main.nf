@@ -8,13 +8,11 @@ def need(p) {
 }
 
 workflow {
-    if (params.lanes) {
-        reads = Channel.fromPath(params.lanes, checkIfExists: true)
-            .splitCsv(header: true)
-            .map { r -> tuple(r.lane, r.library, need(r.r1), need(r.r2)) }
-    } else {
-        reads = Channel.of(tuple('lane1', 'lib1', need(params.r1), need(params.r2)))
-    }
+    if (!params.samplesheet) error "Provide --samplesheet (columns: sample,lane,library,r1,r2,truth,truth_bed,cds_bed)"
+    rows = Channel.fromPath(params.samplesheet, checkIfExists: true).splitCsv(header: true)
+    reads = rows.map { r -> tuple(r.sample, r.lane, r.library, need(r.r1), need(r.r2)) }
+    // per-sample truth files, taken once per sample
+    truths = rows.map { r -> tuple(r.sample, need(r.truth), need("${r.truth}.tbi"), need(r.truth_bed), need(r.cds_bed)) }.unique()
     ref = need(params.ref)
     idx = files("${params.ref}.*")
 
@@ -27,7 +25,10 @@ workflow {
     call_deepvariant(index_bam.out, ref, idx)
     call_manta(index_bam.out, ref, idx)
     call_strelka(index_bam.out.join(call_manta.out).map { it.flatten() }, ref, idx)
-    evaluate_happy(call_variants.out.mix(call_deepvariant.out, call_strelka.out), need(params.truth),
-                   need("${params.truth}.tbi"), need(params.bed), need(params.cds), ref, idx)
+    calls = call_variants.out.mix(call_deepvariant.out, call_strelka.out)
+        .map { id, vcf, tbi -> tuple(id.replaceFirst(/_(hc|dv|st)$/, ''), id, vcf, tbi) }
+        .combine(truths, by: 0)
+        .map { sample, id, vcf, tbi, truth, truth_tbi, bed, cds -> tuple(id, vcf, tbi, truth, truth_tbi, bed, cds) }
+    evaluate_happy(calls, ref, idx)
     summarize(evaluate_happy.out.collect())
 }

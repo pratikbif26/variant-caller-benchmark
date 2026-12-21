@@ -52,9 +52,11 @@ pipeline itself needs no conda environment: every process runs in a pinned conta
 
 Data directory: `bin/download_data.sh` and `bin/prepare_inputs.sh` create it. Both write to
 `$HOME/vc_data` (`reference/`, `truth/`, `fastq/`), and the defaults in `nextflow.config` read
-from there. `fastq/lanes.csv` holds absolute FASTQ paths, so regenerate it (or edit it) if the
-directory moves. To use another location, override `--ref`, `--dict`, `--truth`, `--bed`,
-`--cds` and `--lanes` on the command line.
+from there for `--ref` and `--dict`. The only sample input is `--samplesheet`, a CSV with the
+columns `sample,lane,library,r1,r2,truth,truth_bed,cds_bed` (one row per lane; the truth VCF,
+its `.tbi`, and the two BEDs are per sample). It holds absolute paths, so regenerate it if the
+directory moves. `bin/prepare_inputs.sh` writes `fastq/samplesheet.csv` for HG001. To use
+another location, override `--ref` and `--dict` on the command line.
 
 The input preparation scripts (`bin/download_data.sh`, `bin/prepare_inputs.sh`) still use
 host tools (samtools, bcftools, bedtools, bwa, wget, GATK for the sequence dictionary):
@@ -63,8 +65,8 @@ host tools (samtools, bcftools, bedtools, bwa, wget, GATK for the sequence dicti
     conda create -n gatk423 -c conda-forge -c bioconda gatk4=4.2.3.0
     conda activate vcbench
     bash bin/download_data.sh      # reference, truth set, regions
-    bash bin/prepare_inputs.sh     # 4-lane chr20 FASTQs, lanes.csv, GATK dictionary
-    nextflow run . -profile docker --lanes ~/vc_data/fastq/lanes.csv --outdir results_callers
+    bash bin/prepare_inputs.sh     # 4-lane chr20 FASTQs, samplesheet.csv, GATK dictionary
+    nextflow run . -profile docker --samplesheet ~/vc_data/fastq/samplesheet.csv --outdir results_callers
     python bin/make_figure.py
 
 Legacy/optional: `envs/` holds the earlier conda environments (including `strelka`) from before

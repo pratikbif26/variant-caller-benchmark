@@ -2,6 +2,7 @@
 Paper: Barbitoff et al. 2022, doi:10.1186/s12864-022-08365-3
 
 ## Data
+- Samples: HG001 (4 lanes, 2 libraries), and HG002, HG003, HG004, HG005 (one lane each)
 - Test reads: GIAB Garvan NIST7035 exome BAM, chr20 slice, converted to FASTQ (448,853 pairs)
 - Reference: GRCh37 chr20 (contig "20")
 - Truth: GIAB HG001 v4.2.1, GRCh37
@@ -29,4 +30,12 @@ Paper: Barbitoff et al. 2022, doi:10.1186/s12864-022-08365-3
 - hap.py: jmcdani20/hap.py:v0.3.12 (digest pinned in nextflow.config)
 
 ## Run
-nextflow run . -profile docker --lanes <lanes.csv> --outdir <dir>
+nextflow run . -profile docker --samplesheet <samplesheet.csv> --outdir <dir>
+
+## Multi-sample input (step 3)
+- Input is one samplesheet (`--samplesheet`): `sample,lane,library,r1,r2,truth,truth_bed,cds_bed`, one row per lane. Read group SM is the sample; each sample is aligned, merged, deduplicated, called by three callers and scored against its own truth.
+- HG002-HG005 reads: GIAB Oslo University Hospital exome BAMs (one lane L008 each, aligned to human_g1k_v37_decoy, duplicate-marked), under ReferenceSamples/giab/data/{AshkenazimTrio,ChineseTrio}/.../OsloUniversityHospital_Exome/. chr20 sliced remotely through the .bai and converted by bin/prepare_oslo_inputs.sh (samtools collate, samtools fastq -F 0x900; duplicates kept; reads whose mate is not on chr20 dropped as singletons).
+- Capture kit: "KIT-Av5" in the file name, not confirmed (the BAM header has no kit information).
+- Contig naming: the BAMs, chr20.fa and the truth sets all use "20"; no renaming was done.
+- Truth: GIAB v4.2.1 GRCh37 per sample; VCF sliced to chr20 remotely through its .tbi (bin/prepare_oslo_truth.sh). Regions: CDS +/- 150 bp (same BED for all samples) inside the confident-region BED.
+- `summary.csv` has a leading Sample column; Caller values are unchanged.

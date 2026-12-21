@@ -56,11 +56,7 @@ process call_variants {
 process evaluate_happy {
     publishDir params.outdir, mode: 'copy'
     input:
-    tuple val(id), path(vcf), path(tbi)
-    path truth
-    path truth_tbi
-    path bed
-    path cds
+    tuple val(id), path(vcf), path(tbi), path(truth), path(truth_tbi), path(bed), path(cds)
     path ref
     path idx
     output:
@@ -84,10 +80,10 @@ process summarize {
     script:
     """
     first=\$(ls *.summary.csv | head -n1)
-    head -n1 \$first | sed 's/^/Caller,/' > summary.csv
+    head -n1 \$first | sed 's/^/Sample,Caller,/' > summary.csv
     for f in *.summary.csv; do
       c=\$(basename \$f .summary.csv)
-      grep ',PASS,' \$f | sed "s/^/\$c,/" >> summary.csv
+      grep ',PASS,' \$f | sed "s/^/\${c%_*},\$c,/" >> summary.csv
     done
     """
     stub:

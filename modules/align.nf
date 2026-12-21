@@ -1,13 +1,13 @@
 process bwa_mem {
     input:
-    tuple val(lane), val(lib), path(r1), path(r2)
+    tuple val(sample), val(lane), val(lib), path(r1), path(r2)
     path ref
     path idx
     output:
-    tuple val("HG001"), val(lane), path("${lane}.sam")
+    tuple val(sample), val(lane), path("${lane}.sam")
     script:
     """
-    bwa mem -t ${task.cpus} -R '@RG\\tID:${lane}\\tSM:HG001\\tPL:ILLUMINA\\tLB:${lib}' ${ref} ${r1} ${r2} > ${lane}.sam
+    bwa mem -t ${task.cpus} -R '@RG\\tID:${lane}\\tSM:${sample}\\tPL:ILLUMINA\\tLB:${lib}' ${ref} ${r1} ${r2} > ${lane}.sam
     """
     stub:
     "touch ${lane}.sam"

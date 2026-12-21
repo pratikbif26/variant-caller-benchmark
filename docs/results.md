@@ -80,3 +80,28 @@ Chr20 coding regions +/- 150 bp, GIAB HG001 v4.2.1. See results_callers/summary.
 - Two more fresh DeepVariant 1.2.0 runs (docker run, same container and settings, new empty directory, not Nextflow) on the identical merged, deduplicated BAM from the rerun: same counts as the pipeline rerun. VCF body md5 (without ## header lines) was 7dd07056cb9c38d180d6b01a3f25859a for the pipeline output and for both repeats.
 - So DeepVariant was deterministic for one BAM here. Why earlier pipeline runs differed by 1-2 variants is unresolved. The tables and figure above were not regenerated.
 - Repeat commands used the same arguments as modules/deepvariant.nf: image google/deepvariant:1.2.0, `--model_type=WES`, `--num_shards=4`, no `--regions`, same reference and merged BAM. Differences: run through `docker run` with `-u` and bind mounts instead of Nextflow, and no CPU or memory limit was set on the container.
+
+## Five-sample run (HG001-HG005, step 3)
+One pipeline run, 1h 48m 51s, 67 processes succeeded. PASS rows, TP / FN / QUERY.TOTAL / FP. Output was written outside the repo; the tables and figure above were not regenerated.
+
+| Sample | Caller | SNP | INDEL |
+|---|---|---|---|
+| HG001 | DeepVariant | 1658 / 236 / 1904 / 48 | 130 / 64 / 185 / 15 |
+| HG001 | HaplotypeCaller | 1332 / 562 / 1591 / 49 | 130 / 64 / 271 / 55 |
+| HG001 | Strelka2 | 1601 / 293 / 1859 / 48 | 117 / 77 / 193 / 25 |
+| HG002 | DeepVariant | 1975 / 28 / 2133 / 8 | 197 / 32 / 278 / 9 |
+| HG002 | HaplotypeCaller | 1754 / 249 / 1921 / 4 | 197 / 32 / 304 / 27 |
+| HG002 | Strelka2 | 1945 / 58 / 2125 / 16 | 186 / 43 / 266 / 17 |
+| HG003 | DeepVariant | 1993 / 44 / 2137 / 9 | 187 / 27 / 266 / 8 |
+| HG003 | HaplotypeCaller | 1780 / 257 / 1916 / 12 | 184 / 30 / 278 / 22 |
+| HG003 | Strelka2 | 1958 / 79 / 2110 / 15 | 178 / 36 / 248 / 13 |
+| HG004 | DeepVariant | 2045 / 45 / 2214 / 8 | 178 / 37 / 274 / 10 |
+| HG004 | HaplotypeCaller | 1846 / 244 / 2015 / 10 | 178 / 37 / 301 / 31 |
+| HG004 | Strelka2 | 2013 / 77 / 2205 / 15 | 173 / 42 / 268 / 17 |
+| HG005 | DeepVariant | 1837 / 31 / 2036 / 6 | 176 / 16 / 268 / 2 |
+| HG005 | HaplotypeCaller | 1610 / 258 / 1814 / 11 | 177 / 15 / 292 / 12 |
+| HG005 | Strelka2 | 1804 / 64 / 2018 / 12 | 164 / 28 / 241 / 3 |
+
+- HG001 HaplotypeCaller and Strelka2 rows are identical to results/summary_callers.csv.
+- HG001 DeepVariant differs from both earlier pipeline runs (SNP TP 1658 here, 1661 and 1660 before; indel TP 130, 131, 130 for the three runs). The earlier repeat check (identical output on one fixed BAM) does not explain this; the merged BAM of this run was not kept for comparison, so the cause is unresolved.
+- Slices (HG002-HG005): chr20 BAM 234, 201, 228, 201 MB; kept pairs 1,811,051 / 1,534,607 / 1,736,689 / 1,458,719 and dropped singletons 7,019 / 5,630 / 7,359 / 4,739 (pairs derived as (reads processed - singletons) / 2).
