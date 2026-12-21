@@ -107,8 +107,7 @@ unresolved (`docs/results.md`). Results should not be compared numerically with 
 
 ## Credits
 Method: Barbitoff Y.A. et al. BMC Genomics 23, 155 (2022). Truth data: Genome in a Bottle
-(Wagner et al., 2022). Pipeline code and documentation were drafted with AI assistance
-(Claude) and then run and checked by the author.
+(Wagner et al., 2022).
 
 ## Reproducibility check
 The whole pipeline was rerun from scratch (work directory deleted; 11 min 41 s on a 10-core
