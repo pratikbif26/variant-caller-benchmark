@@ -8,7 +8,7 @@ Strata with fewer than --min-truth truth variants (pooled, per variant type) are
 No confidence intervals: assigning records to strata outside hap.py did not reproduce its counts.
 """
 import argparse, csv, os
-CALLERS = {"dv": "DeepVariant", "st": "Strelka2", "hc": "HaplotypeCaller"}
+CALLERS = {"dv": "DeepVariant", "st": "Strelka2", "hc": "HaplotypeCaller", "hq": "HaplotypeCaller+BQSR"}
 TYPES = ("SNP", "INDEL")
 
 

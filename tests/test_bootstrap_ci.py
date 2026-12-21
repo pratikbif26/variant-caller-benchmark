@@ -70,6 +70,17 @@ def test_parse_happy():
     assert x["SNP"][3].tolist() == [0, 0, 0, 0]
 
 
+def test_bqsr_pair_only_when_present():
+    d = data_for(counts(8, 2, 8, 2), counts(5), counts(5))
+    _, diff = b.bootstrap(d, B=100, seed=1)
+    assert not any("BQSR" in r["Comparison"] for r in diff)          # no hq caller -> pair skipped
+    d["S1"]["hq"] = {"SNP": counts(9, 1, 9, 1), "INDEL": counts()}
+    _, diff = b.bootstrap(d, B=100, seed=1)
+    r = [x for x in diff if x["Type"] == "SNP" and x["Comparison"] == "HaplotypeCaller+BQSR - HaplotypeCaller" and x["Sample"] == "S1"][0]
+    f1 = lambda tp, fn, fp: 2 * (tp / (tp + fp)) * (tp / (tp + fn)) / ((tp / (tp + fp)) + (tp / (tp + fn)))
+    assert abs(r["F1_diff"] - (f1(72, 8, 8) - 1.0)) < 1e-12
+
+
 if __name__ == "__main__":
     for n, f in list(globals().items()):
         if n.startswith("test_"):

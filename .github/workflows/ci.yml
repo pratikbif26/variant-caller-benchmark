@@ -29,3 +29,5 @@ jobs:
         run: python tests/test_stratified_table.py
       - name: Stub run with stratification
         run: nextflow run . -profile test -stub-run --stratification tests/data/strat/stratification.tsv
+      - name: Stub run with BQSR
+        run: nextflow run . -profile test -stub-run --bqsr --known_sites tests/data/known_sites

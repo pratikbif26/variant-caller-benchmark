@@ -26,3 +26,4 @@ results_clean/
 vc_data/
 results_multi/
 __pycache__/
+results_bqsr/

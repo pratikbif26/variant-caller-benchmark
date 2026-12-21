@@ -15,3 +15,5 @@ touch "$d"/{sample_R1.fastq.gz,sample_R2.fastq.gz,ref.fa,ref.fa.fai,ref.dict,tru
 mkdir -p "$d/strat"
 touch "$d/strat/a.bed"
 printf 'StratA\ta.bed\n' > "$d/strat/stratification.tsv"
+mkdir -p "$d/known_sites"
+touch "$d"/known_sites/{k1.chr20.vcf.gz,k1.chr20.vcf.gz.tbi}

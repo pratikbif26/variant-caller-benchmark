@@ -48,9 +48,8 @@ Chr20 coding regions +/- 150 bp, GIAB HG001 v4.2.1. See results_callers/summary.
 | Indel | PASS | 0.670 | 0.706 | 0.688 |
 | Indel | ALL | 0.670 | 0.677 | 0.673 |
 
-- Of 531 SOR-filtered calls at true SNP positions (confident chr20 regions), 509 are 1/1 and 22 are 0/1.
-- SOR>3 removes true homozygous-alternate SNPs, lowering recall and inflating the het/hom ratio.
-- Unfiltered HaplotypeCaller SNP recall (0.877) equals DeepVariant's.
+- Earlier session: 531 SOR-filtered calls at true SNP positions, 509 of them 1/1 and 22 0/1 (not reproduced; no saved output; superseded by the five-sample analysis below, which finds 329 filtered true SNPs in HG001, 320 of them homozygous-alternate).
+- HG001 unfiltered HaplotypeCaller SNP recall is 0.877 (DeepVariant 0.875).
 - Filtered (PASS) HaplotypeCaller is reported as the main result, following the paper's recommended hard filters.
 
 ## Run 4: three callers (4 lanes, per-lane read groups)
@@ -138,3 +137,11 @@ What the numbers show (strata with 30 or more truth variants only):
 - Truth INDEL counts differ by 1 between callers in three strata (AllDifficult 650/651, NotInAllDifficult 374/373, TandemRepeats 163/162); this comes from hap.py's per-caller output and I did not investigate it.
 - TooFew (not interpreted): HomopolymerGT11 SNP (21), LowMappability SNP (27), LowMappability INDEL (0), SegDups INDEL (3).
 - No difference is called significant; no cause is given for any pattern, because none was tested.
+
+## HaplotypeCaller filters and BQSR, five samples (step 6)
+Outputs: `results_multi/hc_all_vs_pass.csv`, `results_multi/hc_filter_analysis.csv` (`bin/filter_analysis.py`), and `results_bqsr/bootstrap_ci.csv`, `results_bqsr/bootstrap_f1_diff.csv` (this run also has BQSR on, with caller HaplotypeCaller+BQSR).
+- Hard filters, pooled over the 5 samples (Filter=ALL vs PASS rows of hap.py): SNP recall 0.958 vs 0.841, precision 0.989 vs 0.990, F1 0.973 vs 0.910 (TP 9,478 vs 8,322, FP 107 vs 86). Indel recall 0.830 vs 0.830, precision 0.844 vs 0.858, F1 0.837 vs 0.843 (FP 164 vs 147). Per sample, SNP recall unfiltered vs filtered: HG001 0.877 / 0.703, HG002 0.980 / 0.876, HG003 0.976 / 0.874, HG004 0.974 / 0.883, HG005 0.979 / 0.862.
+- True SNPs removed by the filters (query and truth both TP in the per-record output): 329, 209, 209, 190, 219 in HG001 to HG005, 1,156 in total. Of these, 1,155 carry the SOR filter (1,154 only that one; one carries SOR and MQ40) and 1 carries only QD2. Among the SOR-filtered calls, 1,108 are homozygous-alternate, 46 het and 1 another genotype class.
+- Unfiltered pooled SNP recall (0.958) is 0.003 below DeepVariant's pooled recall (0.961), so it is close but not equal.
+- BQSR (known sites: dbSNP 138 and Mills and 1000G gold-standard indels, chr20) before HaplotypeCaller, same hard filters. Pooled SNP recall 0.8413 (without) vs 0.8417 (with); DeepVariant minus HaplotypeCaller recall gap 0.1199 vs 0.1195. Pooled F1: SNP 0.910 vs 0.910, indel 0.843 vs 0.843. Paired F1 difference (with minus without BQSR), pooled: SNP +0.001 [-0.000, +0.001], indel -0.000 [-0.008, +0.007]; all 10 per-sample intervals include 0.
+- In this run HaplotypeCaller, Strelka2 and DeepVariant rows equal the archived run (`results_multi/summary.csv`) in all 30 caller-by-type rows; alignments were reused from the archived run, and the BAM body md5s are in `results_bqsr/<sample>.bam_body.md5` (HG001 equals the MarkDuplicates md5 measured earlier).

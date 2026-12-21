@@ -14,9 +14,9 @@ sample resampled independently. Intervals are the 2.5th and 97.5th percentiles.
 import argparse, csv, gzip, os
 import numpy as np
 
-CALLERS = {"dv": "DeepVariant", "st": "Strelka2", "hc": "HaplotypeCaller"}
+CALLERS = {"dv": "DeepVariant", "st": "Strelka2", "hc": "HaplotypeCaller", "hq": "HaplotypeCaller+BQSR"}
 TYPES = ("SNP", "INDEL")
-PAIRS = (("dv", "st"), ("dv", "hc"), ("st", "hc"))   # first minus second
+PAIRS = (("dv", "st"), ("dv", "hc"), ("st", "hc"), ("hq", "hc"), ("dv", "hq"))   # first minus second; pairs with a missing caller are skipped
 CHR_LEN = 63025520   # chr20, GRCh37
 
 
@@ -97,7 +97,7 @@ def bootstrap(data, B=10000, seed=1):
         ci_rows.append(row)
     for s in samples + ["POOLED"]:
         for t in TYPES:
-            for a, b in PAIRS:
+            for a, b in [x for x in PAIRS if x[0] in callers and x[1] in callers]:
                 d = metrics(point[(s, a, t)])[2] - metrics(point[(s, b, t)])[2]
                 bs = metrics(rep[(s, a, t)])[2] - metrics(rep[(s, b, t)])[2]
                 lo, hi = ci(bs)

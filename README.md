@@ -30,10 +30,19 @@ confident regions (1,894 true SNPs, 194 true indels). Scored with hap.py (vcfeva
 ### Findings
 - Ranking DeepVariant > Strelka2 > hard-filtered HaplotypeCaller, the same direction as the paper.
   One sample and no significance test, so this is supporting evidence only.
-- HaplotypeCaller's low SNP recall came from the recommended hard filters, mainly
-  `SOR > 3`: 509 of 531 SOR-filtered calls at true SNP sites were homozygous-alternate.
-  Unfiltered, its SNP recall equals DeepVariant's (0.877). This agrees with the paper's point
-  that filtering can cost more recall than it gains in precision on exome data.
+- HaplotypeCaller's low SNP recall comes from the recommended hard filters, mainly `SOR > 3`.
+  Over the 5 samples the filters removed 1,156 true SNPs; 1,155 of them carry the SOR filter
+  (1,154 only that filter) and 1,108 are homozygous-alternate. In HG001 alone it is 329 true SNPs
+  (320 homozygous-alternate); an earlier count of 531 and 509 in this README could not be
+  reproduced from saved output and was removed. Pooled over the 5 samples, SNP recall is 0.958
+  unfiltered and 0.841 filtered, against 0.961 for DeepVariant; in HG001 it is 0.877 unfiltered
+  and 0.703 filtered, against 0.875. Pooled SNP precision is 0.989 unfiltered and 0.990 filtered
+  (`results_multi/hc_all_vs_pass.csv`). This agrees with the paper's point that filtering can
+  cost more recall than it gains in precision on exome data.
+- Base quality score recalibration (optional `--bqsr`) before HaplotypeCaller changed nothing
+  material: pooled SNP recall 0.841 without and 0.842 with it, so the SNP recall gap to
+  DeepVariant stays about 0.12 (0.1199 and 0.1195). Its pooled F1 differences to the plain
+  HaplotypeCaller are +0.001 (SNP) and -0.000 (indel) with intervals that include 0.
 - Only 194 true indels: indel differences between Strelka2 and HaplotypeCaller are within noise.
 - Early runs with one lane had low recall because about half of the true SNP sites had
   under 10x coverage (see `docs/results.md`).

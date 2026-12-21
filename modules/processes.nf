@@ -16,14 +16,15 @@ process mark_duplicates {
 }
 
 process call_variants {
+    // tag: hc = plain BAM, hq = BQSR-recalibrated BAM
     publishDir params.outdir, mode: 'copy'
     input:
-    tuple val(id), path(bam), path(bai)
+    tuple val(id), val(tag), path(bam), path(bai)
     path ref
     path idx
     path dict
     output:
-    tuple val("${id}_hc"), path("${id}.hc.vcf.gz"), path("${id}.hc.vcf.gz.tbi")
+    tuple val("${id}_${tag}"), path("${id}.${tag}.vcf.gz"), path("${id}.${tag}.vcf.gz.tbi")
     script:
     """
     gatk() { command gatk --java-options -Xmx4g "\$@"; }
@@ -47,10 +48,30 @@ process call_variants {
       --filter-name FS200 --filter-expression "FS > 200.0" \
       --filter-name RPRS20 --filter-expression "ReadPosRankSum < -20.0"
 
-    gatk MergeVcfs -I snp.f.vcf.gz -I indel.f.vcf.gz -O ${id}.hc.vcf.gz
+    gatk MergeVcfs -I snp.f.vcf.gz -I indel.f.vcf.gz -O ${id}.${tag}.vcf.gz
     """
     stub:
-    "touch ${id}.hc.vcf.gz ${id}.hc.vcf.gz.tbi"
+    "touch ${id}.${tag}.vcf.gz ${id}.${tag}.vcf.gz.tbi"
+}
+
+process bqsr {
+    // BaseRecalibrator + ApplyBQSR; optional (--bqsr), used only before HaplotypeCaller
+    input:
+    tuple val(id), path(bam), path(bai)
+    path ref
+    path idx
+    path dict
+    path known
+    output:
+    tuple val(id), path("${id}.bqsr.bam"), path("${id}.bqsr.bai")
+    script:
+    def ks = known.findAll { it.name.endsWith('.vcf.gz') }.collect { "--known-sites ${it}" }.join(' ')
+    """
+    gatk --java-options -Xmx4g BaseRecalibrator -R ${ref} -I ${bam} ${ks} -O ${id}.recal.table
+    gatk --java-options -Xmx4g ApplyBQSR -R ${ref} -I ${bam} --bqsr-recal-file ${id}.recal.table -O ${id}.bqsr.bam
+    """
+    stub:
+    "touch ${id}.bqsr.bam ${id}.bqsr.bai"
 }
 
 process evaluate_happy {
