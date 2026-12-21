@@ -134,7 +134,7 @@ What the numbers show (strata with 30 or more truth variants only):
 - INDEL, overall: HaplotypeCaller has 147 FP, against 44 (DeepVariant) and 75 (Strelka2). 140 of its 147 are in AllDifficult (DeepVariant 40 of 44, Strelka2 74 of 75). In NotInAllDifficult its INDEL FP are 4, with F1 0.966 against DeepVariant 0.964 and Strelka2 0.939; its F1 there is not the lowest, the opposite of the overall row.
 - INDEL in HomopolymerGT11 (196 truth variants): F1 0.721, 0.675 and 0.588 for DeepVariant, Strelka2, HaplotypeCaller; HaplotypeCaller has 104 FP there. In AllHomopolymers (353): 0.816, 0.775, 0.710.
 - INDEL in TandemRepeats (163 truth indels): HaplotypeCaller F1 0.811 and DeepVariant 0.819, Strelka2 0.743. In GCextreme (236): HaplotypeCaller 0.914, DeepVariant 0.907, Strelka2 0.859.
-- Truth INDEL counts differ by 1 between callers in three strata (AllDifficult 650/651, NotInAllDifficult 374/373, TandemRepeats 163/162); this comes from hap.py's per-caller output and I did not investigate it.
+- Truth INDEL counts differ by 1 between callers in three strata (AllDifficult 650/651, NotInAllDifficult 374/373, TandemRepeats 163/162). In the per-sample tables the difference is only in HG001 and only for Strelka2 (one truth indel placed in different strata); the cause was not found (see `docs/methods.md`).
 - TooFew (not interpreted): HomopolymerGT11 SNP (21), LowMappability SNP (27), LowMappability INDEL (0), SegDups INDEL (3).
 - No difference is called significant; no cause is given for any pattern, because none was tested.
 
