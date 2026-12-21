@@ -110,9 +110,11 @@ pipeline's DeepVariant command on one BAM were identical; the cause of the earli
 unresolved (`docs/results.md`). Results should not be compared numerically with the published ones.
 
 ## Repository layout
-`main.nf`, `modules/` pipeline | `nextflow.config` settings | `bin/` data and figure scripts |
-`envs/` environments | `docs/` methods, deviations, results | `results/` summary tables |
-`figures/` | `tests/` stub test
+`main.nf`, `modules/` pipeline | `nextflow.config` settings | `assets/` placeholder input |
+`bin/` data preparation, bootstrap CI, stratified table, filter analysis and figure scripts |
+`envs/` legacy conda lock files | `docs/` methods, deviations, results | `results/` HG001 summary
+tables | `figures/` | `tests/` stub-test data script and known-answer tests | `.github/workflows/`
+CI. Data and run outputs (`vc_data/`, `results_multi/`, `results_bqsr/`) are not in git.
 
 ## Credits
 Method: Barbitoff Y.A. et al. BMC Genomics 23, 155 (2022). Truth data: Genome in a Bottle
