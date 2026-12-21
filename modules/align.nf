@@ -38,12 +38,18 @@ process merge_bams {
 }
 
 process index_bam {
+    publishDir params.outdir, mode: 'copy', pattern: '*.md5'
     input:
     tuple val(id), path(bam)
     output:
-    tuple val(id), path(bam), path("${bam}.bai")
+    tuple val(id), path(bam), path("${bam}.bai"), emit: bam
+    path "${id}.bam_body.md5"
     script:
-    "samtools index ${bam}"
+    // md5 of the alignments without the header, to trace differences between runs
+    """
+    samtools index ${bam}
+    echo "\$(samtools view ${bam} | md5sum | cut -d' ' -f1)  ${bam}" > ${id}.bam_body.md5
+    """
     stub:
-    "touch ${bam}.bai"
+    "touch ${bam}.bai ${id}.bam_body.md5"
 }
