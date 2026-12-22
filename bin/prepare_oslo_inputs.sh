@@ -18,10 +18,36 @@ URL=$G/$P/OsloUniversityHospital_Exome/151002_7001448_0359_AC7F6GANXX_Sample_${N
 
 F="${VC_DATA:-$HOME/vc_data}/fastq/$S"; mkdir -p "$F"; cd "$F"
 
-samtools view -H "$URL" | grep -q $'^@SQ\tSN:20\t' || { echo "ERROR: no contig 20 in BAM"; exit 1; }
+# retry OUT CMD...: run CMD with a 300 s timeout, up to 5 retries; OUT appears only on success.
+retry() {
+  local out=$1 i; shift
+  for i in 1 2 3 4 5 6; do
+    if timeout 300 "$@" > "$out.tmp"; then mv "$out.tmp" "$out"; return 0; fi
+    echo "WARN: attempt $i of 6 failed for $out" >&2
+    [ "$i" = 6 ] || sleep 10
+  done
+  rm -f "$out.tmp"; echo "ERROR: giving up on $out" >&2; return 1
+}
+
+retry $S.header.sam samtools view -H "$URL"
+LEN=$(awk -F'\t' '$1=="@SQ" && $2=="SN:20" {sub("LN:","",$3); print $3}' $S.header.sam)
+[ -n "$LEN" ] || { echo "ERROR: no contig 20 in BAM"; exit 1; }
 [ -s "${S}_R2.fq.gz" ] || {
-  samtools view -b -o $S.chr20.bam "$URL" 20
-  [ "$(samtools view -c $S.chr20.bam)" -gt 0 ] || { echo "ERROR: no reads for $S"; exit 1; }
+  # 5 Mb windows; -e keeps a read only in the window where it starts, so none is duplicated.
+  PARTS=()
+  for ((a = 1; a <= LEN; a += 5000000)); do
+    b=$((a + 4999999)); part=$S.part.$a.bam
+    [ -s $part ] || retry $part samtools view -b -e "pos >= $a && pos <= $b" "$URL" 20:$a-$b
+    PARTS+=($part)
+  done
+  samtools cat -o $S.chr20.bam.tmp "${PARTS[@]}"
+  retry $S.idxstats.txt samtools idxstats "$URL"
+  WANT=$(awk '$1=="20" {print $3 + $4}' $S.idxstats.txt)
+  GOT=$(samtools view -c $S.chr20.bam.tmp)
+  [ "${WANT:-0}" -gt 0 ] && [ "$GOT" = "$WANT" ] || { echo "ERROR: $S has $GOT reads, remote idxstats says ${WANT:-none}"; exit 1; }
+  echo "$S read count matches remote idxstats: $GOT"
+  mv $S.chr20.bam.tmp $S.chr20.bam
+  rm -f "${PARTS[@]}"
   samtools collate -u -O $S.chr20.bam $S.collate \
     | samtools fastq -n -F 0x900 -1 ${S}_R1.fq.gz -2 ${S}_R2.fq.gz -0 /dev/null -s ${S}_singletons.fq.gz - \
     2> $S.fastq.log
