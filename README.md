@@ -1,49 +1,51 @@
-# Variant caller benchmark on GIAB HG001 exome data (chr20)
+# Variant caller benchmark on GIAB HG001-HG005 exome data (chr20)
 
 [![CI](https://github.com/pratikbif26/variant-caller-benchmark/actions/workflows/ci.yml/badge.svg)](https://github.com/pratikbif26/variant-caller-benchmark/actions/workflows/ci.yml)
 
 A reproducible Nextflow pipeline that benchmarks three germline variant callers against
-the GIAB HG001 v4.2.1 truth set, inspired by
+the GIAB v4.2.1 truth sets, inspired by
 [Barbitoff et al. 2022, BMC Genomics](https://doi.org/10.1186/s12864-022-08365-3).
 
 **This is a partial, scaled-down reproduction, not a full replication.** It covers one
-sample, one aligner, three callers and chromosome 20 only (the paper: 14 datasets, 4 aligners,
+chromosome 20 of five samples, one aligner and three callers (the paper: 14 datasets, 4 aligners,
 6 callers, 45 pipelines). Absolute numbers are not comparable to the paper's.
 
 ## Results
 
-![Caller comparison](figures/caller_comparison_chr20.png)
+![Caller comparison](figures/caller_comparison_5samples.png)
 
-GIAB HG001 exome reads (4 lanes), BWA-MEM, chr20 coding regions +/- 150 bp inside GIAB v4.2.1
-confident regions (1,894 true SNPs, 194 true indels). Scored with hap.py (vcfeval engine).
+GIAB HG001-HG005 exome reads, BWA-MEM, chr20 coding regions +/- 150 bp inside each sample's GIAB
+v4.2.1 confident regions, scored with hap.py (vcfeval engine). Counts pooled over the 5 samples
+(9,892 true SNPs, 1,044 true indels), PASS calls. F1 intervals are 95% block-bootstrap intervals.
 
-| Type | Caller | Recall | Precision | F1 |
+| Type | Caller | Recall | Precision | F1 [95% interval] |
 |---|---|---|---|---|
-| SNP | DeepVariant 1.2.0 | 0.877 | 0.972 | **0.922** |
-| SNP | Strelka2 2.9.10 (+ Manta) | 0.845 | 0.971 | 0.904 |
-| SNP | GATK HaplotypeCaller 4.2.3 (hard filters) | 0.703 | 0.965 | 0.813 |
-| SNP | GATK HaplotypeCaller (unfiltered) | 0.877 | 0.964 | 0.918 |
-| Indel | DeepVariant 1.2.0 | 0.670 | 0.910 | **0.772** |
-| Indel | Strelka2 2.9.10 (+ Manta) | 0.603 | 0.826 | 0.697 |
-| Indel | GATK HaplotypeCaller 4.2.3 (hard filters) | 0.670 | 0.706 | 0.688 |
+| SNP | DeepVariant 1.2.0 | 0.961 | 0.992 | **0.976** [0.973, 0.980] |
+| SNP | Strelka2 2.9.10 (+ Manta) | 0.942 | 0.989 | 0.965 [0.961, 0.969] |
+| SNP | GATK HaplotypeCaller 4.2.3 (hard filters) | 0.841 | 0.990 | 0.910 [0.901, 0.918] |
+| SNP | HaplotypeCaller + BQSR (hard filters) | 0.842 | 0.990 | 0.910 [0.901, 0.918] |
+| SNP | HaplotypeCaller (unfiltered) | 0.958 | 0.989 | 0.973 |
+| Indel | DeepVariant 1.2.0 | 0.831 | 0.954 | **0.888** [0.871, 0.905] |
+| Indel | Strelka2 2.9.10 (+ Manta) | 0.784 | 0.918 | 0.845 [0.824, 0.865] |
+| Indel | GATK HaplotypeCaller 4.2.3 (hard filters) | 0.830 | 0.858 | 0.843 [0.820, 0.865] |
+| Indel | HaplotypeCaller + BQSR (hard filters) | 0.831 | 0.856 | 0.843 [0.820, 0.865] |
+| Indel | HaplotypeCaller (unfiltered) | 0.830 | 0.844 | 0.837 |
 
 ### Findings
-- Ranking DeepVariant > Strelka2 > hard-filtered HaplotypeCaller, the same direction as the paper.
-  One sample and no significance test, so this is supporting evidence only.
-- HaplotypeCaller's low SNP recall comes from the recommended hard filters, mainly `SOR > 3`.
-  Over the 5 samples the filters removed 1,156 true SNPs; 1,155 of them carry the SOR filter
-  (1,154 only that filter) and 1,108 are homozygous-alternate. In HG001 alone it is 329 true SNPs
-  (320 homozygous-alternate); an earlier count of 531 and 509 in this README could not be
-  reproduced from saved output and was removed. Pooled over the 5 samples, SNP recall is 0.958
-  unfiltered and 0.841 filtered, against 0.961 for DeepVariant; in HG001 it is 0.877 unfiltered
-  and 0.703 filtered, against 0.875. Pooled SNP precision is 0.989 unfiltered and 0.990 filtered
-  (`results_multi/hc_all_vs_pass.csv`). This agrees with the paper's point that filtering can
-  cost more recall than it gains in precision on exome data.
-- Base quality score recalibration (optional `--bqsr`) before HaplotypeCaller changed nothing
-  material: pooled SNP recall 0.841 without and 0.842 with it, so the SNP recall gap to
-  DeepVariant stays about 0.12 (0.1199 and 0.1195). Its pooled F1 differences to the plain
-  HaplotypeCaller are +0.001 (SNP) and -0.000 (indel) with intervals that include 0.
-- Only 194 true indels: indel differences between Strelka2 and HaplotypeCaller are within noise.
+- SNP F1 ranks DeepVariant > Strelka2 > hard-filtered HaplotypeCaller, pooled and in each of the
+  5 samples, the same direction as the paper.
+- Indel F1: DeepVariant is highest, pooled and in each sample, though for some samples the
+  interval of the difference includes 0. Pooled Strelka2 and HaplotypeCaller are not separated
+  (difference 0.002, interval -0.015 to 0.018).
+- HaplotypeCaller's low SNP recall comes from the hard filters, mainly `SOR > 3`. Over the 5
+  samples the filters removed 1,156 true SNPs; 1,155 of them carry the SOR filter (1,154 only that
+  filter) and 1,108 are homozygous-alternate. Pooled SNP recall is 0.958 unfiltered and 0.841
+  filtered, against 0.961 for DeepVariant; precision is 0.989 unfiltered and 0.990 filtered. This
+  agrees with the paper's point that filtering can cost more recall than it gains in precision on
+  exome data.
+- Base quality score recalibration before HaplotypeCaller changed little: pooled SNP recall 0.841
+  without and 0.842 with it, and the pooled F1 differences (+0.001 SNP, -0.000 indel) have
+  intervals that include 0.
 - Early runs with one lane had low recall because about half of the true SNP sites had
   under 10x coverage (see `docs/results.md`).
 
@@ -56,7 +58,7 @@ Strelka2 2.9.10 in exome mode with Manta 1.6.0 candidate indels.
 
 ## How to run
 Requires Linux or WSL2, Java 17+, Nextflow (tested with 25.10.4), Docker, conda, about 10 GB RAM
-and about 20 GB of disk (downloads are about 1.5 GB). Every pipeline process runs in a pinned
+and about 20 GB of disk (data downloads are about 2.1 GB, container images not included). Every pipeline process runs in a pinned
 container (images and digests: `docs/methods.md`); conda is only used by the data scripts.
 
 1. Environments (the input scripts need host tools; GATK is used for the sequence dictionary):
@@ -85,7 +87,7 @@ container (images and digests: `docs/methods.md`); conda is only used by the dat
 
    The samplesheet columns are `sample,lane,library,r1,r2,truth,truth_bed,cds_bed` (one row per
    lane, absolute paths). `summary.csv` in the output folder has one PASS row per sample, caller
-   and variant type. A 5-sample run took about 1 h 48 min on a 12-core machine, plus BQSR.
+   and variant type. A 5-sample run with `--bqsr` and `--stratification` took about 3 h on a 12-core machine.
 
 4. Confidence intervals, strata and the HaplotypeCaller filter analysis (read the hap.py files in the run folder):
 
@@ -105,31 +107,31 @@ A quick wiring test needs no data download and no Docker:
 
 ## Deviations from the paper
 - chr20 only (Ensembl GRCh37 chr20 reference, not the full GRCh37.p13 primary assembly)
-- Reads: chr20 slices of the GIAB Garvan HiSeq exome BAMs (4 lanes, 2 libraries), not ERR1905890 with 40% of pairs
-- Confident regions from HG001 alone, not the intersection across 7 samples
-- No exome capture-kit BED; no BQSR before HaplotypeCaller
-- Not run: Bowtie2, Isaac, Novoalign, Clair3, Octopus, FreeBayes, GATK CNN filters, other samples, WGS
+- Reads: chr20 slices of GIAB exome BAMs (HG001 Garvan HiSeq, 4 lanes; HG002-HG005 Oslo University Hospital, 1 lane each), not ERR1905890 with 40% of pairs
+- Confident regions per sample, not the intersection across 7 samples; HG002-HG004 use the `noinconsistent` BED
+- No exome capture-kit BED
+- Not run: Bowtie2, Isaac, Novoalign, Clair3, Octopus, FreeBayes, GATK CNN filters, HG006, HG007, WGS
 - Details: `docs/deviations.md`, `docs/methods.md`, `docs/results.md`
 
 ## Limitations
-One sample, one chromosome, small variant counts (wide confidence intervals, see figure).
-Earlier pipeline runs of DeepVariant differed by one or two variants. Repeated fresh runs of the
-pipeline's DeepVariant command on one BAM were identical; the cause of the earlier differences is
-unresolved (`docs/results.md`). Results should not be compared numerically with the published ones.
+One chromosome and five samples. HG002-HG005 come from one lab, and HG002-HG004 are a family trio,
+so the samples are not independent and the pooled intervals understate the real uncertainty. The
+intervals do not cover differences between runs: DeepVariant counts on HG001 have differed between
+pipeline runs (`docs/results.md`). Results should not be compared numerically with the published ones.
 
 ## Repository layout
 `main.nf`, `modules/` pipeline | `nextflow.config` settings | `assets/` placeholder input |
 `bin/` data preparation, bootstrap CI, stratified table, filter analysis and figure scripts |
 `envs/` legacy conda lock files | `docs/` methods, deviations, results | `results/` HG001 summary
 tables | `figures/` | `tests/` stub-test data script and known-answer tests | `.github/workflows/`
-CI. Data and run outputs (`vc_data/`, `results_multi/`, `results_bqsr/`) are not in git.
+CI. Data and run outputs (`vc_data/`, `results_run/`) are not in git.
 
 ## Credits
 Method: Barbitoff Y.A. et al. BMC Genomics 23, 155 (2022). Truth data: Genome in a Bottle
 (Wagner et al., 2022).
 
 ## Reproducibility check
-The whole pipeline was rerun from scratch (work directory deleted; 11 min 41 s on a 10-core
-laptop). HaplotypeCaller and Strelka2 results were identical; DeepVariant differed by one or
-two variants from earlier runs (cause unresolved; repeated fresh runs on one BAM were identical).
-The tables above and the figure come from this clean run.
+The tables and figure come from one run from a fresh clone with freshly downloaded data. Against
+the earlier five-sample run, HaplotypeCaller and Strelka2 rows were identical. DeepVariant rows were
+identical for HG002-HG005 and differed for HG001, where the merged BAM also differed although the
+input FASTQs were byte-identical; the cause was not tested (`docs/results.md`).

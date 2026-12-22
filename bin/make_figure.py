@@ -84,7 +84,7 @@ def main():
     fig.text(0.5, 0.005,
              "GIAB HG001-HG005 exome, chr20 only, CDS +/-150 bp inside the confident regions. Top: large dot with bar = F1 pooled over the 5 samples with a 95% interval\n"
              f"(percentile bootstrap, {n_boot} resamples of 1 Mb chr20 blocks within each sample); small dots = per-sample F1. Bottom: pooled hap.py counts, no intervals;\n"
-             "n = pooled truth variants. Samples come from one lab, HG002-HG004 are a family trio, so the pooled intervals understate the real uncertainty.",
+             "n = pooled truth variants. HG002-HG005 come from one lab and HG002-HG004 are a family trio, so the pooled intervals understate the real uncertainty.",
              ha="center", va="bottom", fontsize=7)
     fig.tight_layout(rect=(0, 0.06, 1, 1))
     fig.savefig(a.out, dpi=150)

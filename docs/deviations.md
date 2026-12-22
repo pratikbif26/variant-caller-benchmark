@@ -1,4 +1,6 @@
-# Deviations from the paper (test run)
+# Deviations from the paper
+
+The list is chronological; later lines replace earlier ones.
 - chr20 only, including a chr20-only alignment reference
 - Test reads are not the paper's ERR1905890 (40% of read pairs)
 - HG001 confident regions only, not the intersection of all 7 samples
@@ -15,3 +17,4 @@
 - Step 4: confidence intervals come from a 1 Mb block bootstrap on chr20 over per-record hap.py output (not a method from the paper). The tables in `results/`, the README and the figure were not regenerated.
 - Step 5: strata are GIAB v3.1 GRCh37 files cut to chr20, scored only inside the CDS +/-150 bp regions and the confident BED, so each stratum holds only the exome part of chr20; no confidence intervals for strata (own assignment did not reproduce hap.py's counts); GC low and high are one combined stratum
 - Step 6: BQSR is optional and off by default; known sites are the GATK b37 bundle's dbSNP 138 and Mills/1000G files cut to chr20; the earlier README count of 531 and 509 SOR-filtered SNPs was removed because it could not be reproduced from saved output
+- Final run: five samples (HG001-HG005), confident regions per sample, chr20 only; BQSR run as a second HaplotypeCaller variant; figure and tables regenerated from that run
