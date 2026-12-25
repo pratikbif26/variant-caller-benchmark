@@ -1,137 +1,243 @@
-# Variant caller benchmark on GIAB HG001-HG005 exome data (chr20)
+# 🧬 variant-caller-showdown
 
-[![CI](https://github.com/pratikbif26/variant-caller-benchmark/actions/workflows/ci.yml/badge.svg)](https://github.com/pratikbif26/variant-caller-benchmark/actions/workflows/ci.yml)
+<p align="center">
+  <a href="https://github.com/pratikbif26/variant-caller-showdown/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/pratikbif26/variant-caller-showdown/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://github.com/pratikbif26/variant-caller-showdown/releases"><img alt="Release" src="https://img.shields.io/github/v/release/pratikbif26/variant-caller-showdown"></a>
+  <img alt="Nextflow DSL2" src="https://img.shields.io/badge/Nextflow-DSL2-23aa62">
+  <img alt="Docker" src="https://img.shields.io/badge/run%20with-Docker-2496ed">
+  <img alt="GIAB v4.2.1" src="https://img.shields.io/badge/GIAB-v4.2.1-blue">
+  <img alt="Samples HG001-HG005" src="https://img.shields.io/badge/samples-HG001--HG005-orange">
+</p>
 
-A reproducible Nextflow pipeline that benchmarks three germline variant callers against
-the GIAB v4.2.1 truth sets, inspired by
-[Barbitoff et al. 2022, BMC Genomics](https://doi.org/10.1186/s12864-022-08365-3).
+DeepVariant, Strelka2 and GATK HaplotypeCaller, scored against GIAB truth sets on chr20 exome data from
+five samples, in a Nextflow pipeline inspired by
+[Barbitoff et al. 2022](https://doi.org/10.1186/s12864-022-08365-3).
 
-**This is a partial, scaled-down reproduction, not a full replication.** It covers one
-chromosome 20 of five samples, one aligner and three callers (the paper: 14 datasets, 4 aligners,
-6 callers, 45 pipelines). Absolute numbers are not comparable to the paper's.
+**Pooled F1, SNP / indel:** DeepVariant **0.976 / 0.888**, Strelka2 **0.965 / 0.845**,
+HaplotypeCaller (hard filters) **0.910 / 0.843**.
 
-## Results
+> [!NOTE]
+> This is a scaled-down study: one chromosome, one aligner, three callers. Its numbers are not comparable
+> to the paper's.
+
+## ✨ What's inside
+
+| Path | Contents |
+|---|---|
+| `main.nf`, `modules/` | Pipeline |
+| `nextflow.config` | Settings, containers, profiles |
+| `bin/` | Data preparation, analysis and figure scripts |
+| `tests/` | Stub data script and known-answer tests |
+| `docs/` | Methods, results, deviations |
+| `figures/` | Result figure |
+| `results/` | Earlier HG001 summary tables |
+| `assets/` | Placeholder input |
+| `envs/` | Legacy conda lock files, not used by `-profile docker` |
+| `.github/workflows/` | CI |
+
+## 🗺️ Pipeline
+
+```mermaid
+flowchart LR
+    A[FASTQ per lane] --> B[BWA-MEM] --> C[samtools merge] --> D[MarkDuplicates]
+    D --> E[GATK HaplotypeCaller<br/>+ hard filters]
+    D --> F[DeepVariant]
+    D --> M[Manta] --> G[Strelka2]
+    D --> G
+    E --> H[hap.py]
+    F --> H
+    G --> H
+    H --> I[Bootstrap CIs]
+    H --> J[Stratifications]
+```
+
+With `--bqsr`, HaplotypeCaller also runs on recalibrated reads.
+
+<details>
+<summary><b>Tool versions</b></summary>
+
+| Tool | Version | Role |
+|---|---|---|
+| Nextflow | 25.10.4 | Workflow engine |
+| BWA-MEM | 0.7.17 | Alignment, one read group per lane |
+| samtools | 1.21 | Sort, merge, index |
+| GATK | 4.2.3.0 | MarkDuplicates, BQSR, HaplotypeCaller |
+| DeepVariant | 1.2.0 | Caller, WES model |
+| Manta | 1.6.0 | Candidate indels for Strelka2 |
+| Strelka2 | 2.9.10 | Caller, exome mode |
+| hap.py | 0.3.12 | Evaluation, vcfeval engine |
+| GIAB truth | v4.2.1, GRCh37 | Per-sample truth sets |
+| GIAB stratifications | v3.1, GRCh37 | Difficult-region strata |
+
+</details>
+
+## 🚀 Quick start
+
+Needs Linux or WSL2, Java 17+, Nextflow (tested with 25.10.4), Docker, conda, about 10 GB RAM and
+about 20 GB of disk. Data downloads are about 2.1 GB, not counting container images.
+
+```bash
+git clone https://github.com/pratikbif26/variant-caller-showdown.git
+cd variant-caller-showdown
+```
+
+Wiring test, with no data download and no Docker:
+
+```bash
+bash tests/make_stub_data.sh && nextflow run . -profile test -stub-run
+python tests/test_bootstrap_ci.py && python tests/test_stratified_table.py
+```
+
+Full run. Data goes to `$HOME/vc_data` unless `VC_DATA` is set.
+
+```bash
+# environments
+conda create -n vcbench -c conda-forge -c bioconda openjdk=17 nextflow=25.10.4 samtools bcftools bedtools bwa=0.7.17 wget numpy matplotlib
+conda create -n gatk423 -c conda-forge -c bioconda gatk4=4.2.3.0
+conda activate vcbench
+
+# data
+bash bin/download_data.sh            # reference, HG001 truth set, regions
+bash bin/prepare_inputs.sh           # HG001 4-lane chr20 FASTQs, GATK dictionary
+for s in HG002 HG003 HG004 HG005; do bash bin/prepare_oslo_inputs.sh $s; done
+bash bin/prepare_oslo_truth.sh       # truth VCFs and BEDs for HG002-HG005
+bash bin/prepare_stratifications.sh  # optional
+bash bin/prepare_known_sites.sh      # optional, for BQSR
+bash bin/make_samplesheet.sh         # writes samplesheet_all.csv
+
+# pipeline (use a new --outdir for each run)
+nextflow run . -profile docker --samplesheet ${VC_DATA:-$HOME/vc_data}/samplesheet_all.csv \
+  --bqsr --stratification ${VC_DATA:-$HOME/vc_data}/stratifications/chr20/stratification.tsv --outdir results_run
+
+# analysis and figure
+python bin/bootstrap_ci.py --happy-dir results_run --out results_run
+python bin/stratified_table.py --happy-dir results_run --out results_run
+python bin/filter_analysis.py --dir results_run
+python bin/make_figure.py --dir results_run
+```
+
+The reported run started from a fresh clone and freshly downloaded data: 82 processes succeeded,
+0 failed, 3 h 2 min.
+
+## 📊 Results
+
+PASS calls in chr20 coding regions +/- 150 bp inside each sample's GIAB confident regions, pooled
+over HG001-HG005. Intervals are 95% block-bootstrap intervals.
 
 ![Caller comparison](figures/caller_comparison_5samples.png)
 
-GIAB HG001-HG005 exome reads, BWA-MEM, chr20 coding regions +/- 150 bp inside each sample's GIAB
-v4.2.1 confident regions, scored with hap.py (vcfeval engine). Counts pooled over the 5 samples
-(9,892 true SNPs, 1,044 true indels), PASS calls. F1 intervals are 95% block-bootstrap intervals.
+### SNPs
 
-| Type | Caller | Recall | Precision | F1 [95% interval] |
+| Caller | TP | FN | FP | F1 [95% CI] |
 |---|---|---|---|---|
-| SNP | DeepVariant 1.2.0 | 0.961 | 0.992 | **0.976** [0.973, 0.980] |
-| SNP | Strelka2 2.9.10 (+ Manta) | 0.942 | 0.989 | 0.965 [0.961, 0.969] |
-| SNP | GATK HaplotypeCaller 4.2.3 (hard filters) | 0.841 | 0.990 | 0.910 [0.901, 0.918] |
-| SNP | HaplotypeCaller + BQSR (hard filters) | 0.842 | 0.990 | 0.910 [0.901, 0.918] |
-| SNP | HaplotypeCaller (unfiltered) | 0.958 | 0.989 | 0.973 |
-| Indel | DeepVariant 1.2.0 | 0.831 | 0.954 | **0.888** [0.871, 0.905] |
-| Indel | Strelka2 2.9.10 (+ Manta) | 0.784 | 0.918 | 0.845 [0.824, 0.865] |
-| Indel | GATK HaplotypeCaller 4.2.3 (hard filters) | 0.830 | 0.858 | 0.843 [0.820, 0.865] |
-| Indel | HaplotypeCaller + BQSR (hard filters) | 0.831 | 0.856 | 0.843 [0.820, 0.865] |
-| Indel | HaplotypeCaller (unfiltered) | 0.830 | 0.844 | 0.837 |
+| DeepVariant | 9508 | 384 | 79 | **0.976** [0.973, 0.980] |
+| Strelka2 | 9321 | 571 | 106 | 0.965 [0.961, 0.969] |
+| HaplotypeCaller | 8322 | 1570 | 86 | 0.910 [0.901, 0.918] |
+| HaplotypeCaller + BQSR | 8326 | 1566 | 80 | 0.910 [0.901, 0.918] |
 
-### Findings
-- SNP F1 ranks DeepVariant > Strelka2 > hard-filtered HaplotypeCaller, pooled and in each of the
-  5 samples, the same direction as the paper.
-- Indel F1: DeepVariant is highest, pooled and in each sample, though for some samples the
-  interval of the difference includes 0. Pooled Strelka2 and HaplotypeCaller are not separated
-  (difference 0.002, interval -0.015 to 0.018).
-- HaplotypeCaller's low SNP recall comes from the hard filters, mainly `SOR > 3`. Over the 5
-  samples the filters removed 1,156 true SNPs; 1,155 of them carry the SOR filter (1,154 only that
-  filter) and 1,108 are homozygous-alternate. Pooled SNP recall is 0.958 unfiltered and 0.841
-  filtered, against 0.961 for DeepVariant; precision is 0.989 unfiltered and 0.990 filtered. This
-  agrees with the paper's point that filtering can cost more recall than it gains in precision on
-  exome data.
-- Base quality score recalibration before HaplotypeCaller changed little: pooled SNP recall 0.841
-  without and 0.842 with it, and the pooled F1 differences (+0.001 SNP, -0.000 indel) have
-  intervals that include 0.
-- Early runs with one lane had low recall because about half of the true SNP sites had
-  under 10x coverage (see `docs/results.md`).
+### Indels
 
-## Pipeline
-FASTQ (per lane) -> BWA-MEM 0.7.17 (separate read group per lane) -> samtools merge ->
-GATK 4.2.3 MarkDuplicates -> callers -> hap.py 0.3.12 -> `summary.csv`
+| Caller | TP | FN | FP | F1 [95% CI] |
+|---|---|---|---|---|
+| DeepVariant | 868 | 176 | 43 | **0.888** [0.871, 0.905] |
+| Strelka2 | 818 | 226 | 75 | 0.845 [0.824, 0.865] |
+| HaplotypeCaller | 866 | 178 | 147 | 0.843 [0.820, 0.865] |
+| HaplotypeCaller + BQSR | 868 | 176 | 150 | 0.843 [0.820, 0.865] |
 
-Callers: GATK HaplotypeCaller 4.2.3 with hard filters; DeepVariant 1.2.0 (WES model);
-Strelka2 2.9.10 in exome mode with Manta 1.6.0 candidate indels.
+<details>
+<summary><b>Paired F1 differences</b></summary>
 
-## How to run
-Requires Linux or WSL2, Java 17+, Nextflow (tested with 25.10.4), Docker, conda, about 10 GB RAM
-and about 20 GB of disk (data downloads are about 2.1 GB, container images not included). Every pipeline process runs in a pinned
-container (images and digests: `docs/methods.md`); conda is only used by the data scripts.
+| Comparison | SNP [95% CI] | Indel [95% CI] |
+|---|---|---|
+| DeepVariant - Strelka2 | 0.011 [0.009, 0.013] | 0.043 [0.029, 0.059] |
+| DeepVariant - HaplotypeCaller | 0.067 [0.060, 0.074] | 0.045 [0.028, 0.063] |
+| Strelka2 - HaplotypeCaller | 0.055 [0.049, 0.063] | 0.002 [-0.015, 0.018] |
 
-1. Environments (the input scripts need host tools; GATK is used for the sequence dictionary):
+</details>
 
-       conda create -n vcbench -c conda-forge -c bioconda openjdk=17 nextflow=25.10.4 samtools bcftools bedtools bwa=0.7.17 wget numpy matplotlib
-       conda create -n gatk423 -c conda-forge -c bioconda gatk4=4.2.3.0
-       conda activate vcbench
+<details>
+<summary><b>Stratified results</b></summary>
 
-2. Data directory. All scripts write to `$HOME/vc_data` (`reference/`, `truth/`, `fastq/`,
-   `stratifications/`, `known_sites/`) unless `VC_DATA` is set, and `nextflow.config` reads the same
-   variable, so set it once if you want another location (for example `export VC_DATA=/data/vc_data`):
+F1, pooled over the five samples. Strata overlap and have no confidence intervals. Strata with fewer
+than 30 truth variants are not interpreted.
 
-       bash bin/download_data.sh                 # reference, HG001 truth set, regions
-       bash bin/prepare_inputs.sh                # HG001 4-lane chr20 FASTQs, GATK dictionary
-       for s in HG002 HG003 HG004 HG005; do bash bin/prepare_oslo_inputs.sh $s; done   # Oslo chr20 slices -> FASTQ
-       bash bin/prepare_oslo_truth.sh            # chr20 truth VCFs and BEDs for HG002-HG005
-       bash bin/prepare_stratifications.sh       # GIAB v3.1 strata (optional)
-       bash bin/prepare_known_sites.sh           # dbSNP and Mills chr20 for BQSR (optional)
-       bash bin/make_samplesheet.sh              # writes $VC_DATA/samplesheet_all.csv
+| Stratum | Type | Truth variants | DeepVariant | Strelka2 | HaplotypeCaller |
+|---|---|---|---|---|---|
+| NotInAllDifficult | SNP | 7235 | 0.978 | 0.970 | 0.905 |
+| AllDifficult | SNP | 2657 | 0.970 | 0.952 | 0.921 |
+| NotInAllDifficult | Indel | 373/374 | 0.964 | 0.939 | 0.966 |
+| AllDifficult | Indel | 650/651 | 0.844 | 0.788 | 0.781 |
+| AllHomopolymers | Indel | 353 | 0.817 | 0.775 | 0.710 |
+| HomopolymerGT11 | Indel | 196 | 0.723 | 0.675 | 0.588 |
+| TandemRepeats | Indel | 162/163 | 0.819 | 0.743 | 0.811 |
+| GCextreme | Indel | 236 | 0.907 | 0.859 | 0.914 |
 
-3. Run the pipeline (`--bqsr` adds HaplotypeCaller on recalibrated reads, `--stratification` adds
-   hap.py stratified output; both are optional). Use a new `--outdir` for each run:
+- DeepVariant has the highest SNP F1 in every interpreted stratum.
+- 140 of HaplotypeCaller's 147 indel false positives are in AllDifficult regions.
+- Split truth counts (such as 373/374) differ by one between callers; the cause was not found.
 
-       nextflow run . -profile docker --samplesheet ${VC_DATA:-$HOME/vc_data}/samplesheet_all.csv \
-         --bqsr --stratification ${VC_DATA:-$HOME/vc_data}/stratifications/chr20/stratification.tsv --outdir results_run
+</details>
 
-   The samplesheet columns are `sample,lane,library,r1,r2,truth,truth_bed,cds_bed` (one row per
-   lane, absolute paths). `summary.csv` in the output folder has one PASS row per sample, caller
-   and variant type. A 5-sample run with `--bqsr` and `--stratification` took about 3 h on a 12-core machine.
+## 🔎 Key findings
 
-4. Confidence intervals, strata and the HaplotypeCaller filter analysis (read the hap.py files in the run folder):
+**1. HaplotypeCaller hard filters removed true SNPs, mostly through SOR.**
+The filters removed 1,156 true SNPs. Of these, 1,155 carry the SOR filter (1,154 only that one) and
+1 carries only QD2. Among the SOR-filtered calls, 1,108 are homozygous-alternate.
 
-       python bin/bootstrap_ci.py --happy-dir results_run --out results_run
-       python bin/stratified_table.py --happy-dir results_run --out results_run
-       python bin/filter_analysis.py --dir results_run
-       python bin/make_figure.py --dir results_run
+| HaplotypeCaller SNPs | Recall | Precision | F1 |
+|---|---|---|---|
+| Unfiltered | 0.958 | 0.989 | 0.973 |
+| Hard-filtered | 0.841 | 0.990 | 0.910 |
 
-The pipeline input is only `--samplesheet`; `--ref` and `--dict` default to
-`$VC_DATA/reference/chr20.{fa,dict}`. `envs/` holds older conda lock files that `-profile docker`
-does not use.
+For indels, filtering left recall at 0.830 and moved F1 from 0.837 to 0.843.
 
-A quick wiring test needs no data download and no Docker:
+**2. BQSR made no measurable difference.**
+Pooled SNP recall was 0.8413 without and 0.8417 with it. Paired F1 differences were +0.001
+[-0.000, +0.001] for SNPs and -0.000 [-0.008, +0.007] for indels, and all 10 per-sample intervals
+include 0.
 
-    bash tests/make_stub_data.sh && nextflow run . -profile test -stub-run
-    python tests/test_bootstrap_ci.py && python tests/test_stratified_table.py
+**3. HG001 is an outlier for DeepVariant SNP recall.**
 
-## Deviations from the paper
-- chr20 only (Ensembl GRCh37 chr20 reference, not the full GRCh37.p13 primary assembly)
-- Reads: chr20 slices of GIAB exome BAMs (HG001 Garvan HiSeq, 4 lanes; HG002-HG005 Oslo University Hospital, 1 lane each), not ERR1905890 with 40% of pairs
-- Confident regions per sample, not the intersection across 7 samples; HG002-HG004 use the `noinconsistent` BED
-- No exome capture-kit BED
-- Not run: Bowtie2, Isaac, Novoalign, Clair3, Octopus, FreeBayes, GATK CNN filters, HG006, HG007, WGS
-- Details: `docs/deviations.md`, `docs/methods.md`, `docs/results.md`
+| Sample | HG001 | HG002 | HG003 | HG004 | HG005 |
+|---|---|---|---|---|---|
+| DeepVariant SNP false negatives | 236 | 28 | 44 | 45 | 31 |
 
-## Limitations
-One chromosome and five samples. HG002-HG005 come from one lab, and HG002-HG004 are a family trio,
-so the samples are not independent and the pooled intervals understate the real uncertainty. The
-intervals do not cover differences between runs: DeepVariant counts on HG001 have differed between
-pipeline runs (`docs/results.md`). Results should not be compared numerically with the published ones.
+HG001 SNP recall is 0.875. Its reads come from a different source than the other four samples; the
+cause of the gap was not tested.
 
-## Repository layout
-`main.nf`, `modules/` pipeline | `nextflow.config` settings | `assets/` placeholder input |
-`bin/` data preparation, bootstrap CI, stratified table, filter analysis and figure scripts |
-`envs/` legacy conda lock files | `docs/` methods, deviations, results | `results/` HG001 summary
-tables | `figures/` | `tests/` stub-test data script and known-answer tests | `.github/workflows/`
-CI. Data and run outputs (`vc_data/`, `results_run/`) are not in git.
+## 🧭 Limitations
 
-## Credits
-Method: Barbitoff Y.A. et al. BMC Genomics 23, 155 (2022). Truth data: Genome in a Bottle
-(Wagner et al., 2022).
+- One chromosome (chr20) and five samples, exome data only.
+- HG002-HG004 are a family trio and HG002-HG005 come from one lab, so the pooled intervals
+  understate the real uncertainty.
+- The intervals cover variation across chr20 blocks, not differences between runs. DeepVariant counts
+  on HG001 have differed between pipeline runs, and why is unresolved.
+- HG001 and HG005 use `benchmark.bed`; HG002-HG004 use the `noinconsistent` BED.
+- No exome capture-kit BED.
+- One aligner and three callers, against 4 aligners and 6 callers in the paper.
 
-## Reproducibility check
-The tables and figure come from one run from a fresh clone with freshly downloaded data. Against
-the earlier five-sample run, HaplotypeCaller and Strelka2 rows were identical. DeepVariant rows were
-identical for HG002-HG005 and differed for HG001, where the merged BAM also differed although the
-input FASTQs were byte-identical; the cause was not tested (`docs/results.md`).
+All departures from the paper are listed in [docs/deviations.md](docs/deviations.md).
+
+## ❓ Open questions
+
+- Why DeepVariant counts on HG001 differed between pipeline runs.
+- What explains HG001's lower DeepVariant SNP recall.
+- Why one truth indel falls in different strata for Strelka2.
+
+## 📚 Documentation
+
+- [docs/methods.md](docs/methods.md): data, containers, bootstrap, strata, BQSR
+- [docs/results.md](docs/results.md): per-sample counts, full strata table, run history
+- [docs/deviations.md](docs/deviations.md): departures from the paper
+
+## 📝 Citation
+
+To cite this software, use [CITATION.cff](CITATION.cff).
+
+The study design follows Barbitoff Y.A. et al., *BMC Genomics* 23, 155 (2022),
+[doi:10.1186/s12864-022-08365-3](https://doi.org/10.1186/s12864-022-08365-3).
+Truth data: Genome in a Bottle (Wagner et al., 2022).
+
+## 👤 Author
+
+**Pratik Parlekar**, M.Sc. Bioinformatics. [GitHub: pratikbif26](https://github.com/pratikbif26)
