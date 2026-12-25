@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/img/banner.png" alt="variant-caller-showdown" width="100%"></p>
+
 # 🧬 variant-caller-showdown
 
 <p align="center">
